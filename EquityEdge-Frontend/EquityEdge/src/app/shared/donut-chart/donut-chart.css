@@ -1,0 +1,131 @@
+.donut-chart-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.donut-visual-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut-ring {
+  position: relative;
+  width: 102px;
+  height: 102px;
+  border-radius: 50%;
+  box-shadow: 0 0 18px -4px rgba(14, 165, 233, 0.3);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.donut-ring--highlighted {
+  transform: scale(1.05);
+  box-shadow: 0 0 24px -2px rgba(45, 212, 191, 0.45);
+}
+
+.donut-ring::after {
+  content: '';
+  position: absolute;
+  inset: 15px; /* Premium thick 15px ring */
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #090f1d 0%, #050a14 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.donut-ring__center {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.donut-center-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  line-height: 1;
+}
+
+.donut-center-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #38bdf8;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.donut-legend-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+  max-height: 104px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.donut-legend-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  user-select: none;
+}
+
+.donut-legend-pill:hover,
+.donut-legend-pill--active {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(45, 212, 191, 0.5);
+  transform: translateX(2px);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+}
+
+.pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.donut-legend-pill:hover .pill-dot,
+.donut-legend-pill--active .pill-dot {
+  transform: scale(1.3);
+}
+
+.pill-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill-value {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #38bdf8;
+  margin-left: auto;
+  padding-left: 0.35rem;
+  flex-shrink: 0;
+}
+

@@ -1,0 +1,38 @@
+<div class="page-container" *ngIf="user as currentUser">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Account Detail</h1>
+      <p class="page-subtitle">View and update your account details and change your account password.</p>
+    </div>
+  </header>
+
+  <section class="surface-card profile-card">
+    <div class="profile-card__header">
+      <div>
+        <strong>{{ currentUser.name }}</strong>
+        <p>{{ currentUser.role | titlecase }}</p>
+      </div>
+    </div>
+
+    <form class="profile-form" (ngSubmit)="save()">
+      <div class="field">
+        <label for="profile-name">Full Name</label>
+        <input id="profile-name" class="input" type="text" [(ngModel)]="name" name="name" required />
+      </div>
+
+      <div class="field">
+        <label for="profile-email">Email</label>
+        <input id="profile-email" class="input" type="email" [(ngModel)]="email" name="email" required />
+      </div>
+
+      <div class="field">
+        <label for="profile-password">New Password</label>
+        <input id="profile-password" class="input" type="password" [(ngModel)]="password" name="password" placeholder="Leave blank to keep current" />
+      </div>
+
+      <p class="profile-success" *ngIf="savedMessage">{{ savedMessage }}</p>
+
+      <button class="button" type="submit">Update Profile</button>
+    </form>
+  </section>
+</div>

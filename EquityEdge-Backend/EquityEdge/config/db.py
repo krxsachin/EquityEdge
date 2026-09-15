@@ -1,0 +1,14 @@
+import os
+
+MONGODB_ENGINE = "mongodb"
+SQLITE_ENGINE = "sqlite"
+
+DATABASE_ENGINE = os.getenv("DATABASE_ENGINE", MONGODB_ENGINE).strip().lower()
+USE_MONGODB = DATABASE_ENGINE == MONGODB_ENGINE
+
+OBJECT_ID_AUTO_FIELD = "django_mongodb_backend.fields.ObjectIdAutoField"
+BIG_AUTO_FIELD = "django.db.models.BigAutoField"
+AUTO_FIELD = "django.db.models.AutoField"
+
+DEFAULT_APP_AUTO_FIELD = OBJECT_ID_AUTO_FIELD if USE_MONGODB else BIG_AUTO_FIELD
+DEFAULT_CONTRIB_AUTO_FIELD = OBJECT_ID_AUTO_FIELD if USE_MONGODB else AUTO_FIELD

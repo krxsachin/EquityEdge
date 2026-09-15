@@ -1,0 +1,216 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ pageTitle }}</h1>
+      <p class="page-subtitle">{{ pageSubtitle }}</p>
+    </div>
+    <button *ngIf="!isApprover" class="button" type="button" (click)="openCreateOrderModal()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.35rem; vertical-align: middle;">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      Create Order
+    </button>
+  </header>
+
+  <div *ngIf="notificationMsg()" class="notification-banner" [class.notification-error]="notificationType() === 'error'">
+    <span>{{ notificationMsg() }}</span>
+    <button type="button" class="notification-close" (click)="notificationMsg.set('')">&times;</button>
+  </div>
+
+  <section class="surface-card table-card">
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAll()"></div>
+      <div class="custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll()">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Product</th>
+              <th>Qty</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of visibleOrders">
+              <td class="mono">{{ order.id }}</td>
+              <td>{{ order.customer }}</td>
+              <td class="muted">{{ order.product }}</td>
+              <td class="mono">{{ order.quantity }}</td>
+              <td class="mono">{{ order.total }}</td>
+              <td><span [class]="statusClass(order.status)">{{ order.status }}</span></td>
+              <td class="muted">{{ order.date }}</td>
+              <td class="order-actions">
+                <ng-container *ngIf="isApprover">
+                  <div class="action-buttons" *ngIf="order.status === 'Pending' || order.status === 'Processing'">
+                    <button
+                      class="button-success button-sm"
+                      type="button"
+                      [disabled]="actionLoading()"
+                      (click)="approveOrder(order)"
+                      title="Approve and fulfill order"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      Approve
+                    </button>
+                    <button
+                      class="button-danger button-sm"
+                      type="button"
+                      [disabled]="actionLoading()"
+                      (click)="rejectOrder(order)"
+                      title="Reject order and restore stock"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                      Reject
+                    </button>
+                  </div>
+                  <span *ngIf="order.status === 'Completed'" class="pill success">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Approved
+                  </span>
+                  <span *ngIf="order.status === 'Cancelled'" class="pill danger">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Rejected
+                  </span>
+                </ng-container>
+
+                <ng-container *ngIf="!isApprover">
+                  <span *ngIf="order.status === 'Pending'" class="pill warning">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Pending Approval
+                  </span>
+                  <button
+                    *ngIf="order.status === 'Pending'"
+                    class="button-danger button-sm"
+                    type="button"
+                    [disabled]="actionLoading()"
+                    (click)="cancelOrder(order)"
+                    title="Cancel this order and restore inventory"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Cancel
+                  </button>
+                  <span *ngIf="order.status === 'Processing'" class="pill primary">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <circle cx="12" cy="12" r="3"></circle>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    Processing
+                  </span>
+                  <span *ngIf="order.status === 'Completed'" class="pill success">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Approved & Fulfilled
+                  </span>
+                  <span *ngIf="order.status === 'Cancelled'" class="pill danger">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Cancelled
+                  </span>
+                </ng-container>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAll()"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="orders.length > initialLimit">
+      <button class="btn-see-more" [class.expanded]="showAll()" type="button" (click)="toggleExpand()">
+        <span *ngIf="!showAll()">See More ({{ orders.length - initialLimit }} more orders) &darr;</span>
+        <span *ngIf="showAll()">Show Less &uarr;</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" *ngIf="showCreateModal()" (click)="closeCreateModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Create New Order</h3>
+          <p class="muted">Select a financial product and quantity to generate an order.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeCreateModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitCreateOrder()">
+        <div class="field">
+          <label for="order-product">Financial Product</label>
+          <select
+            id="order-product"
+            class="input select"
+            [ngModel]="selectedProductId()"
+            (ngModelChange)="onProductChange($event)"
+            name="selectedProductId"
+            required
+          >
+            <option *ngFor="let prod of availableProducts()" [value]="prod.id">
+              {{ prod.name }} — {{ prod.price }} (Stock: {{ prod.stock }})
+            </option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="order-quantity">Quantity (Units)</label>
+          <input
+            id="order-quantity"
+            class="input mono"
+            type="number"
+            min="1"
+            max="1000"
+            [ngModel]="selectedQuantity()"
+            (ngModelChange)="onQuantityChange($event)"
+            name="selectedQuantity"
+            required
+          />
+        </div>
+
+        <div class="order-summary-box">
+          <div class="order-summary-row">
+            <span>Unit Price</span>
+            <span class="mono">{{ selectedProduct()?.price || '₹0.00' }}</span>
+          </div>
+          <div class="order-summary-row">
+            <span>Quantity</span>
+            <span class="mono">× {{ selectedQuantity() }}</span>
+          </div>
+          <div class="order-summary-row total-row">
+            <strong>Estimated Total (INR)</strong>
+            <strong class="mono gradient-text">{{ estimatedTotal() | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeCreateModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !selectedProductId()">
+            {{ actionLoading() ? 'Placing Order...' : 'Place Order' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

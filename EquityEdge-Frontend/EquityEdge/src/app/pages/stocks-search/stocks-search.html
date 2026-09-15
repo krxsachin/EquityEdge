@@ -1,0 +1,561 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <div class="header-eyebrow">
+        <span class="live-chip"><span class="pulse-dot"></span> NSE / BSE REAL-TIME FEED</span>
+      </div>
+      <h1 class="page-title gradient-text">Indian Equity &amp; Derivatives Terminal</h1>
+      <p class="page-subtitle">Real-time National Stock Exchange (NSE) &amp; Bombay Stock Exchange (BSE) analytics, live option chains &amp; neural predictions.</p>
+    </div>
+  </header>
+
+  <div
+    class="market-ticker-bar surface-card flex items-center gap-5 overflow-x-auto whitespace-nowrap scroll-smooth select-none cursor-grab active:cursor-grabbing no-scrollbar"
+    appScrollableTicker
+    [autoMarquee]="true"
+    [marqueeSpeed]="28"
+  >
+    <div class="ticker-item shrink-0" *ngFor="let idx of marketIndices; let last = last">
+      <span class="ticker-exchange-tag" [class.nse-tag]="idx.exchange === 'NSE'" [class.bse-tag]="idx.exchange === 'BSE'" [class.mcx-tag]="idx.exchange === 'MCX'">{{ idx.exchange }}</span>
+      <span class="ticker-name">{{ idx.name }}</span>
+      <strong class="mono ticker-val">{{ idx.value }}</strong>
+      <span [class.trend-up]="idx.up" [class.trend-down]="!idx.up" class="font-semibold">{{ idx.change }}</span>
+      <div class="ticker-divider shrink-0" *ngIf="!last"></div>
+    </div>
+  </div>
+
+  <div class="surface-card stock-search__bar">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input class="input search-field" type="text" [(ngModel)]="query" placeholder="Search Indian stocks by symbol (RELIANCE, TCS, HDFCBANK), company, or sector..." />
+      <span *ngIf="query" class="clear-search-btn" (click)="query = ''">&times;</span>
+    </div>
+
+    <div class="market-controls-row">
+      <div class="exchange-tabs">
+        <button
+          type="button"
+          class="exchange-tab-btn"
+          [class.exchange-tab-btn--active]="selectedExchange === 'ALL'"
+          (click)="selectedExchange = 'ALL'"
+        >
+          <span class="exchange-dot exchange-dot--all"></span>
+          <span>All Indian Equities</span>
+          <span class="tab-count mono">{{ stocks.length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="exchange-tab-btn"
+          [class.exchange-tab-btn--active]="selectedExchange === 'NSE'"
+          (click)="selectedExchange = 'NSE'"
+        >
+          <span class="exchange-dot exchange-dot--nse"></span>
+          <span>NSE</span>
+          <span class="tab-count mono">{{ nseCount }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="exchange-tab-btn"
+          [class.exchange-tab-btn--active]="selectedExchange === 'BSE'"
+          (click)="selectedExchange = 'BSE'"
+        >
+          <span class="exchange-dot exchange-dot--bse"></span>
+          <span>BSE</span>
+          <span class="tab-count mono">{{ bseCount }}</span>
+        </button>
+      </div>
+
+      <div class="sector-filter-wrapper">
+        <label for="sectorFilter" class="sector-filter-label">Sector:</label>
+        <select id="sectorFilter" class="select sector-select" [(ngModel)]="selectedSector">
+          <option *ngFor="let s of sectors" [value]="s">{{ s === 'ALL' ? 'All Sectors' : s }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="quick-sector-chips">
+      <span class="chips-label">Quick Sectors:</span>
+      <button
+        type="button"
+        *ngFor="let sec of popularSectors"
+        class="sector-chip-btn"
+        [class.active]="selectedSector === sec"
+        (click)="selectedSector = sec"
+      >
+        {{ sec === 'ALL' ? 'All' : sec }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="surface-card loading-state">
+    <div class="spinner"></div>
+    <p>Loading real-time Indian stock market feed (NSE / BSE)...</p>
+  </div>
+
+  <div *ngIf="portfolioNotification && !selectedStock" class="portfolio-toast" [class.toast-success]="portfolioNotificationType === 'success'" [class.toast-error]="portfolioNotificationType === 'error'">
+    <div class="portfolio-toast__text">
+      <span>{{ portfolioNotification }}</span>
+    </div>
+    <button class="button button--sm button--secondary" (click)="goToPortfolio()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+      </svg>
+      Manage Portfolio →
+    </button>
+  </div>
+
+  <div *ngIf="!loading">
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAll"></div>
+      <div class="stock-search__list custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll">
+        <article class="surface-card stock-search__card" *ngFor="let stock of visibleStocks">
+          <div class="stock-search__identity">
+            <div class="stock-avatar-badge" [class.avatar--bse]="getExchange(stock) === 'BSE'">{{ stock.symbol.slice(0, 2) }}</div>
+            <div>
+              <div class="stock-sym-row">
+                <strong class="stock-symbol-text">{{ stock.symbol }}</strong>
+                <span [class]="exchangeBadgeClass(stock)">{{ getExchange(stock) }}</span>
+                <span class="sector-tag">{{ stock.sector || 'Indian Equity' }}</span>
+              </div>
+              <p class="stock-name-text">{{ stock.name }}</p>
+              <small class="stock-vol-text">Exchange: <span class="mono">{{ getExchange(stock) }}</span> &bull; Vol: <span class="mono">{{ stock.volume }}</span> &bull; Status: <span class="text-active">{{ stock.status || 'Active' }}</span></small>
+            </div>
+          </div>
+
+          <div class="stock-search__meta">
+            <div class="stock-search__price">
+              <strong class="mono stock-price-main">{{ stock.price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+              <span [class.trend-up]="stock.change >= 0" [class.trend-down]="stock.change < 0" class="stock-change-pill mono">
+                {{ stock.change >= 0 ? '+' : '' }}{{ stock.change }}%
+              </span>
+            </div>
+
+            <span [class]="recommendationClass(stock.recommendation)" class="pill stock-rec-pill">
+              {{ stock.recommendation }}
+            </span>
+
+            <div class="stock-search__actions">
+              <button class="button button--secondary button--sm" (click)="openOptionChain(stock)" title="View real-time Indian Option Chain, PCR, and Max Pain">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="20" x2="18" y2="10"></line>
+                  <line x1="12" y1="20" x2="12" y2="4"></line>
+                  <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+                Option Chain
+              </button>
+              <button class="button button--primary button--sm btn-ai-predict" (click)="openPrediction(stock)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                AI Predict
+              </button>
+              <button class="button button--secondary button--sm btn-card-portfolio" (click)="addToPortfolio(stock, 10)" [disabled]="portfolioActionLoading" title="Add 10 shares to your Portfolio">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+                + Portfolio
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAll"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="filteredStocks.length > initialLimit">
+      <button class="btn-see-more" [class.expanded]="showAll" type="button" (click)="toggleExpand()">
+        <span *ngIf="!showAll">See More ({{ filteredStocks.length - initialLimit }} more equities) &darr;</span>
+        <span *ngIf="showAll">Show Less &uarr;</span>
+      </button>
+    </div>
+
+    <div *ngIf="filteredStocks.length === 0" class="surface-card empty-state">
+      <div class="empty-state-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </div>
+      <h3>No matching Indian equities found</h3>
+      <p>No stocks match "{{ query }}" in {{ selectedExchange === 'ALL' ? 'NSE & BSE' : selectedExchange }} (Sector: {{ selectedSector }}).</p>
+      <button class="button button--secondary" type="button" (click)="resetFilters()" style="margin-top: 0.5rem;">
+        ↺ Reset All Filters
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="selectedStock" (click)="closeModal()">
+    <div class="modal-dialog surface-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title">StockFusion AI Prediction: {{ selectedStock.symbol }}</h2>
+          <p class="modal-subtitle">{{ selectedStock.name }} &bull; Deep Learning Forecast</p>
+        </div>
+        <button class="modal-close" (click)="closeModal()">&times;</button>
+      </header>
+
+      <div class="modal-body">
+        <div *ngIf="predicting" class="predicting-loader">
+          <div class="spinner"></div>
+          <p>Analyzing price action, technical indicators, and running StockFusion model...</p>
+        </div>
+
+        <div *ngIf="!predicting && prediction?.success" class="prediction-content">
+          <div class="prediction-summary-grid">
+            <div class="pred-card">
+              <span class="pred-label">Current Price</span>
+              <strong class="pred-val mono">{{ prediction?.current_price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div class="pred-card highlight">
+              <span class="pred-label">Tomorrow's Forecast</span>
+              <strong class="pred-val mono">{{ prediction?.tomorrow_price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+              <small [class.trend-up]="(prediction?.expected_return_pct || 0) >= 0" [class.trend-down]="(prediction?.expected_return_pct || 0) < 0">
+                {{ (prediction?.expected_return_pct || 0) >= 0 ? '+' : '' }}{{ prediction?.expected_return_pct }}%
+              </small>
+            </div>
+            <div class="pred-card">
+              <span class="pred-label">AI Recommendation</span>
+              <span [class]="recommendationClass(prediction?.recommendation)" class="pred-pill">
+                {{ prediction?.recommendation }}
+              </span>
+              <small class="conf-label">Confidence: {{ ((prediction?.confidence || 0) * 100).toFixed(1) }}%</small>
+            </div>
+          </div>
+
+          <app-stock-chart
+            *ngIf="selectedStock"
+            [symbol]="selectedStock.symbol"
+            [currentPrice]="prediction?.current_price || selectedStock.price"
+            [historicalData]="prediction?.chart_data || []"
+            [prediction]="prediction"
+          ></app-stock-chart>
+
+          <div class="prob-section" *ngIf="prediction?.signal_probabilities">
+            <h3>Signal Probability Breakdown</h3>
+            <div class="prob-bar-container">
+              <div class="prob-item">
+                <div class="prob-header">
+                  <span>Buy Signal</span>
+                  <strong>{{ ((prediction?.signal_probabilities?.Buy || 0) * 100).toFixed(1) }}%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill buy" [style.width.%]="(prediction?.signal_probabilities?.Buy || 0) * 100"></div>
+                </div>
+              </div>
+
+              <div class="prob-item">
+                <div class="prob-header">
+                  <span>Hold Signal</span>
+                  <strong>{{ ((prediction?.signal_probabilities?.Hold || 0) * 100).toFixed(1) }}%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill hold" [style.width.%]="(prediction?.signal_probabilities?.Hold || 0) * 100"></div>
+                </div>
+              </div>
+
+              <div class="prob-item">
+                <div class="prob-header">
+                  <span>Sell Signal</span>
+                  <strong>{{ ((prediction?.signal_probabilities?.Sell || 0) * 100).toFixed(1) }}%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill sell" [style.width.%]="(prediction?.signal_probabilities?.Sell || 0) * 100"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="risk-grid">
+            <div class="risk-item">
+              <span>Stop Loss:</span>
+              <strong class="mono">{{ prediction?.stop_loss | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div class="risk-item">
+              <span>Take Profit:</span>
+              <strong class="mono">{{ prediction?.take_profit | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div class="risk-item">
+              <span>Risk / Reward:</span>
+              <strong>1 : {{ prediction?.risk_reward_ratio }}</strong>
+            </div>
+            <div class="risk-item">
+              <span>Volatility (ATR):</span>
+              <strong class="mono">{{ prediction?.current_atr }}</strong>
+            </div>
+          </div>
+
+          <div class="pred-indicators-section" *ngIf="prediction?.indicators as ind">
+            <h4 class="pred-subhead">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              Technical Indicators Snapshot
+            </h4>
+            <div class="indicators-chip-grid">
+              <div class="indicator-chip" *ngIf="ind.rsi14 !== undefined">
+                <span class="chip-label">RSI (14)</span>
+                <strong class="mono" [class.trend-up]="ind.rsi14 < 35" [class.trend-down]="ind.rsi14 > 65">{{ ind.rsi14 }}</strong>
+              </div>
+              <div class="indicator-chip" *ngIf="ind.macd !== undefined">
+                <span class="chip-label">MACD</span>
+                <strong class="mono">{{ ind.macd }}</strong>
+              </div>
+              <div class="indicator-chip" *ngIf="ind.sma20 !== undefined">
+                <span class="chip-label">SMA (20)</span>
+                <strong class="mono">₹{{ ind.sma20 }}</strong>
+              </div>
+              <div class="indicator-chip" *ngIf="ind.ema20 !== undefined">
+                <span class="chip-label">EMA (20)</span>
+                <strong class="mono">₹{{ ind.ema20 }}</strong>
+              </div>
+              <div class="indicator-chip" *ngIf="ind.bb_upper !== undefined">
+                <span class="chip-label">BB High</span>
+                <strong class="mono">₹{{ ind.bb_upper }}</strong>
+              </div>
+              <div class="indicator-chip" *ngIf="ind.bb_lower !== undefined">
+                <span class="chip-label">BB Low</span>
+                <strong class="mono">₹{{ ind.bb_lower }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="future-traj-section" *ngIf="prediction?.future_predictions as fps">
+            <h4 class="pred-subhead">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #38bdf8;">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+              7-Day Forward Price Forecast
+            </h4>
+            <div class="future-traj-grid" *ngIf="fps.length > 0">
+              <div class="traj-card" *ngFor="let fp of fps">
+                <span class="traj-day">Day {{ fp.day }}</span>
+                <strong class="mono traj-price">₹{{ fp.predicted_price }}</strong>
+                <small class="traj-ret mono" [class.trend-up]="fp.expected_return_pct >= 0" [class.trend-down]="fp.expected_return_pct < 0">
+                  {{ fp.expected_return_pct >= 0 ? '+' : '' }}{{ fp.expected_return_pct }}%
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <div class="pred-option-confirm" *ngIf="prediction?.option_chain">
+            <div class="pred-option-header">
+              <span class="pred-label">Option Chain Sentiment Confirmation</span>
+              <span [class]="pcrBadgeClass(prediction?.option_chain?.pcr_sentiment)" class="pill">
+                PCR {{ prediction?.option_chain?.pcr }} &bull; {{ prediction?.option_chain?.pcr_sentiment }}
+              </span>
+            </div>
+            <div class="pred-option-metrics">
+              <small>Max Pain: <strong class="mono">₹{{ prediction?.option_chain?.max_pain }}</strong></small>
+              <small>ATM Strike: <strong class="mono">₹{{ prediction?.option_chain?.atm_strike }}</strong></small>
+              <small>Call OI: <strong class="mono">{{ (prediction?.option_chain?.total_call_oi || 0) | number }}</strong></small>
+              <small>Put OI: <strong class="mono">{{ (prediction?.option_chain?.total_put_oi || 0) | number }}</strong></small>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="!predicting && !prediction?.success" class="prediction-error">
+          <p>{{ prediction?.error || 'Unable to load prediction at this time.' }}</p>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <div class="modal-footer-notification" *ngIf="portfolioNotification" [class.notif-success]="portfolioNotificationType === 'success'" [class.notif-error]="portfolioNotificationType === 'error'">
+          {{ portfolioNotification }}
+        </div>
+        <div class="modal-footer-actions">
+          <button class="button button--secondary" (click)="closeModal()">Close</button>
+          <button
+            class="button button--secondary"
+            *ngIf="selectedStock"
+            (click)="openOptionChain(selectedStock); closeModal();"
+            title="Inspect derivatives and option chain for this equity"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            Option Chain
+          </button>
+          <button
+            class="button button--primary btn-add-portfolio"
+            *ngIf="selectedStock && prediction?.success"
+            (click)="addToPortfolio(selectedStock, 10)"
+            [disabled]="portfolioActionLoading"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            {{ portfolioActionLoading ? 'Adding...' : 'Add to Portfolio (10 shares)' }}
+          </button>
+          <button class="button button--secondary btn-view-portfolio" (click)="goToPortfolio()">
+            View Portfolio →
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="isOptionModalOpen" (click)="closeOptionModal()">
+    <div class="modal-dialog modal-dialog--wide surface-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 class="modal-title">Live NSE Option Chain: {{ selectedOptionStock?.symbol }}</h2>
+            <span class="badge badge--nse">NSE Real-Time</span>
+          </div>
+          <p class="modal-subtitle">{{ selectedOptionStock?.name }} &bull; Expiry: {{ optionChain?.expiry_date }}</p>
+        </div>
+        <button class="modal-close" (click)="closeOptionModal()">&times;</button>
+      </header>
+
+      <div class="modal-body">
+        <div *ngIf="loadingOption" class="predicting-loader">
+          <div class="spinner"></div>
+          <p>Connecting to live market feed, calculating Greeks, and building NSE option chain ladder...</p>
+        </div>
+
+        <div *ngIf="!loadingOption && optionChain?.success" class="option-chain-container">
+          <div class="option-summary-grid">
+            <div class="option-stat-card">
+              <span class="pred-label">Spot Price</span>
+              <strong class="stat-value mono">₹{{ optionChain?.spot_price | number:'1.2-2' }}</strong>
+            </div>
+
+            <div class="option-stat-card">
+              <span class="pred-label">Put-Call Ratio (PCR)</span>
+              <div class="stat-row">
+                <strong class="stat-value mono">{{ optionChain?.pcr }}</strong>
+                <span [class]="pcrBadgeClass(optionChain?.pcr_sentiment)" class="pcr-badge">
+                  {{ optionChain?.pcr_sentiment }}
+                </span>
+              </div>
+            </div>
+
+            <div class="option-stat-card highlight">
+              <span class="pred-label">Max Pain Strike</span>
+              <strong class="stat-value mono">₹{{ optionChain?.max_pain | number:'1.0-0' }}</strong>
+              <small class="text-muted">Target Expiry Level</small>
+            </div>
+
+            <div class="option-stat-card">
+              <span class="pred-label">ATM Strike</span>
+              <strong class="stat-value mono">₹{{ optionChain?.atm_strike | number:'1.0-0' }}</strong>
+            </div>
+          </div>
+
+          <div class="oi-ratio-bar-wrapper">
+            <div class="oi-ratio-header">
+              <span>Calls (Resistance) OI: <strong>{{ (optionChain?.total_call_oi || 0) | number }}</strong></span>
+              <span>Puts (Support) OI: <strong>{{ (optionChain?.total_put_oi || 0) | number }}</strong></span>
+            </div>
+            <div class="oi-split-bar">
+              <div class="oi-split-call" [style.flex]="optionChain?.total_call_oi || 1" title="Calls OI"></div>
+              <div class="oi-split-put" [style.flex]="optionChain?.total_put_oi || 1" title="Puts OI"></div>
+            </div>
+          </div>
+
+          <div class="table-card option-table-wrapper">
+            <table class="table option-table">
+              <thead>
+                <tr>
+                  <th colspan="4" class="text-center call-col-header">CALLS (CE)</th>
+                  <th class="text-center strike-col-header">STRIKE</th>
+                  <th colspan="4" class="text-center put-col-header">PUTS (PE)</th>
+                </tr>
+                <tr class="sub-headers">
+                  <th class="text-right">OI</th>
+                  <th class="text-right">Chg OI</th>
+                  <th class="text-right">IV (%)</th>
+                  <th class="text-right">LTP (₹)</th>
+                  <th class="text-center">Strike Price</th>
+                  <th class="text-left">LTP (₹)</th>
+                  <th class="text-left">IV (%)</th>
+                  <th class="text-left">Chg OI</th>
+                  <th class="text-left">OI</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of optionChain?.strikes" [class.atm-strike-row]="row.is_atm">
+                  <td class="text-right mono call-side">{{ row.call_oi | number }}</td>
+                  <td class="text-right mono call-side" [class.trend-up]="row.call_change_oi >= 0" [class.trend-down]="row.call_change_oi < 0">
+                    {{ row.call_change_oi >= 0 ? '+' : '' }}{{ row.call_change_oi | number }}
+                  </td>
+                  <td class="text-right mono text-muted">{{ row.call_iv }}%</td>
+                  <td class="text-right mono call-side font-semibold">₹{{ row.call_ltp | number:'1.2-2' }}</td>
+
+                  <td class="text-center strike-cell mono">
+                    <span class="strike-badge" [class.atm-badge]="row.is_atm">
+                      ₹{{ row.strike | number:'1.0-0' }}
+                      <small *ngIf="row.is_atm" class="atm-tag">ATM</small>
+                    </span>
+                  </td>
+
+                  <td class="text-left mono put-side font-semibold">₹{{ row.put_ltp | number:'1.2-2' }}</td>
+                  <td class="text-left mono text-muted">{{ row.put_iv }}%</td>
+                  <td class="text-left mono put-side" [class.trend-up]="row.put_change_oi >= 0" [class.trend-down]="row.put_change_oi < 0">
+                    {{ row.put_change_oi >= 0 ? '+' : '' }}{{ row.put_change_oi | number }}
+                  </td>
+                  <td class="text-left mono put-side">{{ row.put_oi | number }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div *ngIf="!loadingOption && !optionChain?.success" class="prediction-error">
+          <p>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            {{ optionChain?.error || 'Unable to load option chain at this time.' }}
+          </p>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <div class="modal-footer-notification" *ngIf="portfolioNotification" [class.notif-success]="portfolioNotificationType === 'success'" [class.notif-error]="portfolioNotificationType === 'error'">
+          {{ portfolioNotification }}
+        </div>
+        <div class="modal-footer-actions">
+          <button class="button button--secondary" (click)="closeOptionModal()">Close</button>
+          <button
+            class="button button--primary btn-ai-predict"
+            *ngIf="selectedOptionStock"
+            (click)="openPrediction(selectedOptionStock); closeOptionModal();"
+            title="Run StockFusion Deep Learning Forecast"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Run AI Forecast
+          </button>
+          <button
+            class="button button--secondary btn-card-portfolio"
+            *ngIf="selectedOptionStock"
+            (click)="addToPortfolio(selectedOptionStock, 10)"
+            [disabled]="portfolioActionLoading"
+            title="Add 10 shares to portfolio"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            {{ portfolioActionLoading ? 'Adding...' : 'Add to Portfolio (10 shares)' }}
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>

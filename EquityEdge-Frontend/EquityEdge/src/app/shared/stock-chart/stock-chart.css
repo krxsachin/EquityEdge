@@ -1,0 +1,133 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.stock-chart-wrapper {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 12px);
+  padding: 1rem;
+  margin: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.stock-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.stock-chart-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chart-tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-muted, #a1a1aa);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.chart-symbol {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.12);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.timeframe-selector {
+  display: flex;
+  gap: 0.25rem;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.2rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tf-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-muted, #71717a);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tf-btn:hover {
+  color: #e4e4e7;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tf-btn.active {
+  color: #ffffff;
+  background: rgba(45, 212, 191, 0.25);
+  border: 1px solid rgba(45, 212, 191, 0.4);
+}
+
+.chart-canvas-container {
+  position: relative;
+  width: 100%;
+  height: 220px;
+}
+
+.chart-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.75rem;
+  color: var(--color-muted, #a1a1aa);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.line-history {
+  background: #2dd4bf;
+}
+
+.line-ai {
+  background: #10b981;
+  border-top: 2px dashed #10b981;
+}
+
+.line-ai.ai-sell {
+  background: #f43f5e;
+  border-top: 2px dashed #f43f5e;
+}
+
+.line-ai.ai-hold {
+  background: #f59e0b;
+  border-top: 2px dashed #f59e0b;
+}
+
+@media (max-width: 640px) {
+  .chart-canvas-container {
+    height: 180px;
+  }
+}

@@ -1,0 +1,1799 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{{ subtitle }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="button" type="button" (click)="onHeaderButtonClick()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.35rem; vertical-align: middle;">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        {{ buttonLabel }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div *ngIf="notificationMsg()" class="notification-banner" [class.notification-error]="notificationType() === 'error'">
+    <div class="notification-content">
+      <svg *ngIf="notificationType() === 'success'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <svg *ngIf="notificationType() === 'error'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span>{{ notificationMsg() }}</span>
+    </div>
+    <button type="button" class="notification-close" (click)="notificationMsg.set('')">&times;</button>
+  </div>
+
+  <!-- Customer KPI Summary Cards -->
+  <section class="kpi-grid" *ngIf="isCustomer">
+    <div class="kpi-card">
+      <span class="kpi-label">Total Invoiced</span>
+      <strong class="kpi-val">{{ customerSummary.totalInvoiced }}</strong>
+      <small class="kpi-sub">Lifetime financial advisory bills</small>
+    </div>
+    <div class="kpi-card kpi-card--success">
+      <span class="kpi-label">Paid & Cleared</span>
+      <strong class="kpi-val text-success">{{ customerSummary.paidAmount }}</strong>
+      <small class="kpi-sub">Verified payments with GST receipts</small>
+    </div>
+    <div class="kpi-card kpi-card--warning">
+      <span class="kpi-label">Pending Approval</span>
+      <strong class="kpi-val text-warning">{{ customerSummary.pendingAmount }}</strong>
+      <small class="kpi-sub">{{ customerSummary.pendingCount }} transaction(s) undergoing verification</small>
+    </div>
+    <div class="kpi-card kpi-card--danger">
+      <span class="kpi-label">Outstanding Due</span>
+      <strong class="kpi-val text-danger">{{ customerSummary.unpaidAmount }}</strong>
+      <small class="kpi-sub">{{ customerSummary.unpaidCount }} invoice(s) awaiting payment</small>
+    </div>
+  </section>
+
+  <!-- Company Bill Requests KPI Summary Cards (5-Stage Status Badges for Agent & Admins) -->
+  <section class="kpi-grid kpi-grid-5" *ngIf="!isCustomer && activeTab() === 'company_bills'">
+    <div class="kpi-card kpi-card--info">
+      <div class="kpi-badge-icon">🔵</div>
+      <span class="kpi-label">Requested</span>
+      <strong class="kpi-val text-info">{{ companyBillKpi.requestedCount }}</strong>
+      <small class="kpi-sub">{{ companyBillKpi.requestedTotal }} awaiting review</small>
+    </div>
+    <div class="kpi-card kpi-card--warning">
+      <div class="kpi-badge-icon">🟡</div>
+      <span class="kpi-label">Pending</span>
+      <strong class="kpi-val text-warning">{{ companyBillKpi.pendingCount }}</strong>
+      <small class="kpi-sub">{{ companyBillKpi.pendingTotal }} under verification</small>
+    </div>
+    <div class="kpi-card kpi-card--primary">
+      <div class="kpi-badge-icon">🟢</div>
+      <span class="kpi-label">Approved</span>
+      <strong class="kpi-val text-primary">{{ companyBillKpi.approvedCount }}</strong>
+      <small class="kpi-sub">{{ companyBillKpi.approvedTotal }} ready for payment</small>
+    </div>
+    <div class="kpi-card kpi-card--success">
+      <div class="kpi-badge-icon">✅</div>
+      <span class="kpi-label">Paid</span>
+      <strong class="kpi-val text-success">{{ companyBillKpi.paidCount }}</strong>
+      <small class="kpi-sub">{{ companyBillKpi.paidTotal }} disbursed by Super Admin</small>
+    </div>
+    <div class="kpi-card kpi-card--danger">
+      <div class="kpi-badge-icon">🔴</div>
+      <span class="kpi-label">Rejected</span>
+      <strong class="kpi-val text-danger">{{ companyBillKpi.rejectedCount }}</strong>
+      <small class="kpi-sub">{{ companyBillKpi.rejectedTotal }} declined</small>
+    </div>
+  </section>
+
+  <!-- Admin/Staff KPI Cards (when on Analytics Tab) -->
+  <section class="kpi-grid" *ngIf="isApprover && activeTab() === 'analytics' && analyticsData() as an">
+    <div class="kpi-card kpi-card--primary">
+      <span class="kpi-label">Total Collected Revenue</span>
+      <strong class="kpi-val">{{ an.total_revenue_display }}</strong>
+      <small class="kpi-sub">Cumulative Indian GST inclusive collection</small>
+    </div>
+    <div class="kpi-card kpi-card--success">
+      <span class="kpi-label">Today's Collection</span>
+      <strong class="kpi-val text-success">{{ an.today_collection_display }}</strong>
+      <small class="kpi-sub">Cleared today across all stores</small>
+    </div>
+    <div class="kpi-card kpi-card--warning">
+      <span class="kpi-label">Pending Approvals</span>
+      <strong class="kpi-val text-warning">{{ an.pending_count }}</strong>
+      <small class="kpi-sub">Awaiting Admin / Super User verification</small>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Completed Payments</span>
+      <strong class="kpi-val">{{ an.paid_count }}</strong>
+      <small class="kpi-sub">Unpaid bills: {{ an.unpaid_bills }} / {{ an.total_bills }} total</small>
+    </div>
+  </section>
+
+  <!-- Role-Based Tab Switcher -->
+  <div class="tab-bar">
+    <div class="tab-group">
+      <!-- Operational Expense Requests tab (Operational Staff / Admin default) -->
+      <button
+        *ngIf="!isCustomer"
+        type="button"
+        class="tab-btn"
+        [class.tab-btn--active]="activeTab() === 'company_bills'"
+        (click)="activeTab.set('company_bills')"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        Company Bill Requests
+        <span class="tab-badge">{{ companyBills.length }}</span>
+      </button>
+
+      <!-- Customer Invoices Tab -->
+      <button
+        type="button"
+        class="tab-btn"
+        [class.tab-btn--active]="activeTab() === 'customer_bills'"
+        (click)="activeTab.set('customer_bills')"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+        </svg>
+        {{ isCustomer ? 'My Invoices' : 'Client Invoices' }}
+        <span class="tab-badge">{{ customerBills.length }}</span>
+      </button>
+
+      <!-- Payment Approvals / History Tab -->
+      <button
+        type="button"
+        class="tab-btn"
+        [class.tab-btn--active]="activeTab() === 'payments'"
+        (click)="activeTab.set('payments')"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+          <line x1="1" y1="10" x2="23" y2="10"></line>
+        </svg>
+        {{ isCustomer ? 'Payment History' : 'Payment Approvals' }}
+        <span class="tab-badge" *ngIf="apiPayments().length">{{ apiPayments().length }}</span>
+      </button>
+
+      <!-- Analytics Tab (Approvers only) -->
+      <button
+        *ngIf="isApprover"
+        type="button"
+        class="tab-btn"
+        [class.tab-btn--active]="activeTab() === 'analytics'"
+        (click)="activeTab.set('analytics')"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        GST & Revenue Analytics
+      </button>
+    </div>
+
+    <!-- Search & Multi-Criteria Filter Controls -->
+    <div class="filter-controls" *ngIf="activeTab() !== 'analytics'">
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          class="search-input"
+          [placeholder]="activeTab() === 'company_bills' ? 'Search request #, store, purpose, staff...' : 'Search by invoice, customer, UPI...'"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        />
+      </div>
+
+      <!-- Extra dropdown filters for Company Bills (Store Hub & Category) -->
+      <div class="company-select-filters" *ngIf="activeTab() === 'company_bills'">
+        <select
+          class="select-filter"
+          [ngModel]="selectedStoreFilter()"
+          (ngModelChange)="selectedStoreFilter.set($event)"
+          title="Filter by Store Hub"
+        >
+          <option value="all">All Stores</option>
+          <option *ngFor="let s of stores()" [value]="s.name">{{ s.name }}</option>
+        </select>
+
+        <select
+          class="select-filter"
+          [ngModel]="selectedCategoryFilter()"
+          (ngModelChange)="selectedCategoryFilter.set($event)"
+          title="Filter by Expense Category"
+        >
+          <option value="all">All Categories</option>
+          <option *ngFor="let t of requestTypes" [value]="t">{{ t }}</option>
+        </select>
+      </div>
+
+      <!-- 5-stage status pills for Company Bills -->
+      <div class="status-pills" *ngIf="activeTab() === 'company_bills'">
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'all'"
+          (click)="selectedStatusFilter.set('all')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'requested'"
+          (click)="selectedStatusFilter.set('requested')"
+        >
+          🔵 Requested
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'pending'"
+          (click)="selectedStatusFilter.set('pending')"
+        >
+          🟡 Pending
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'approved'"
+          (click)="selectedStatusFilter.set('approved')"
+        >
+          🟢 Approved
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'paid'"
+          (click)="selectedStatusFilter.set('paid')"
+        >
+          ✅ Paid
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'rejected'"
+          (click)="selectedStatusFilter.set('rejected')"
+        >
+          🔴 Rejected
+        </button>
+      </div>
+
+      <!-- Standard status pills for Customer Bills and Payments -->
+      <div class="status-pills" *ngIf="activeTab() !== 'company_bills'">
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'all'"
+          (click)="selectedStatusFilter.set('all')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'unpaid'"
+          (click)="selectedStatusFilter.set('unpaid')"
+        >
+          Unpaid
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'pending'"
+          (click)="selectedStatusFilter.set('pending')"
+        >
+          Pending
+        </button>
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.status-pill-btn--active]="selectedStatusFilter() === 'paid'"
+          (click)="selectedStatusFilter.set('paid')"
+        >
+          Paid
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 0: COMPANY OPERATIONAL BILL REQUESTS TABLE -->
+  <section class="surface-card table-card" *ngIf="activeTab() === 'company_bills'">
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAll()"></div>
+      <div class="custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll()">
+        <table>
+          <thead>
+            <tr>
+              <th>Request #</th>
+              <th>Store Hub</th>
+              <th>Expense Category</th>
+              <th>Purpose & Justification</th>
+              <th>Tax (18% GST)</th>
+              <th>Total Amount (₹)</th>
+              <th>Requested By</th>
+              <th>Status</th>
+              <th>Due Date</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let bill of visibleCompanyBills">
+              <td class="mono font-semibold text-primary">
+                {{ bill.invoice_number || bill.bill_number || bill.id }}
+                <div *ngIf="bill.attachment" class="attachment-tag" title="Supporting Invoice Proof Attached">
+                  📎 Proof
+                </div>
+              </td>
+              <td class="text-sm">
+                <span class="store-badge">{{ bill.store_name || 'Corporate Hub' }}</span>
+              </td>
+              <td>
+                <span class="category-chip">{{ bill.request_type || 'Operational' }}</span>
+              </td>
+              <td>
+                <div class="purpose-info">
+                  <strong>{{ bill.payment_purpose || 'Operational Expense' }}</strong>
+                  <small class="muted" *ngIf="bill.description">{{ bill.description }}</small>
+                  <small class="text-danger block" *ngIf="bill.rejection_reason && bill.status === 'rejected'">
+                    Reason: {{ bill.rejection_reason }}
+                  </small>
+                </div>
+              </td>
+              <td class="mono text-xs">
+                <div class="tax-breakup">
+                  <span>Base: {{ bill.subtotal_display || bill.amount }}</span>
+                  <span class="muted">GST (18%): {{ bill.gst_display || '₹0.00' }}</span>
+                </div>
+              </td>
+              <td class="mono font-semibold text-primary">{{ bill.total_amount_display || bill.amount }}</td>
+              <td>
+                <div class="user-info-cell">
+                  <span class="text-sm">{{ bill.requested_by || 'Staff' }}</span>
+                  <small class="muted block text-xs" *ngIf="bill.paid_by">Paid by: {{ bill.paid_by }}</small>
+                </div>
+              </td>
+              <td>
+                <span [class]="statusClass(bill.status)">
+                  {{ statusIcon(bill.status) }} {{ bill.status_display || bill.status }}
+                </span>
+              </td>
+              <td class="muted text-xs">{{ bill.due_date || bill.date || 'N/A' }}</td>
+              <td class="bill-actions">
+                <!-- Super User / Super Admin: Approve Button -->
+                <button
+                  *ngIf="isApprover && (bill.status === 'requested' || bill.status === 'pending')"
+                  class="button-success button-sm"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="approveCompanyBill(bill)"
+                  title="Approve operational expense request"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  Approve
+                </button>
+
+                <!-- Super User / Super Admin: Reject Button -->
+                <button
+                  *ngIf="isApprover && (bill.status === 'requested' || bill.status === 'pending')"
+                  class="button-danger button-sm"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="openRejectCompanyBillModal(bill)"
+                  title="Reject bill request with reason"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                  Reject
+                </button>
+
+                <!-- Super Admin EXCLUSIVE: Mark as Paid Button -->
+                <button
+                  *ngIf="isSuperAdmin && (bill.status === 'approved' || bill.status === 'requested' || bill.status === 'pending')"
+                  class="button-paid button-sm"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="openMarkPaidModal(bill)"
+                  title="Super Admin exclusive: Disburse treasury funds and mark bill as Paid"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                  Mark Paid
+                </button>
+
+                <!-- View In-App Voucher Modal -->
+                <button
+                  class="button-secondary button-sm"
+                  type="button"
+                  (click)="openReceiptModal(bill)"
+                  title="View Corporate Expense Voucher"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View
+                </button>
+
+                <!-- Download Corporate PDF Voucher -->
+                <button
+                  class="button-secondary button-sm bill-download"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="downloadCompanyBillReceipt(bill)"
+                  title="Download Official Corporate Expense PDF Voucher (ReportLab)"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  PDF
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="visibleCompanyBills.length === 0">
+              <td colspan="10" class="empty-row">
+                No company bill requests found matching current filters.
+                <button
+                  *ngIf="canCreateBill"
+                  class="button-link"
+                  type="button"
+                  (click)="openCreateCompanyBillModal()"
+                >
+                  Create a new request
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAll()"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="companyBills.length > initialLimit">
+      <button class="btn-see-more" [class.expanded]="showAll()" type="button" (click)="toggleExpand()">
+        <span *ngIf="!showAll()">See More ({{ companyBills.length - initialLimit }} more requests) &darr;</span>
+        <span *ngIf="showAll()">Show Less &uarr;</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 1: CLIENT INVOICES TABLE -->
+  <section class="surface-card table-card" *ngIf="activeTab() === 'customer_bills'">
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAll()"></div>
+      <div class="custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll()">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Customer</th>
+              <th>Store Hub</th>
+              <th>Product / Service</th>
+              <th>Tax Breakdown (18% GST)</th>
+              <th>Total (₹)</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let bill of visibleBills">
+              <td class="mono font-semibold text-primary">
+                {{ bill.invoice_number || bill.bill_number || bill.id }}
+              </td>
+              <td>
+                <div class="customer-info">
+                  <strong>{{ bill.customer_name || bill.customer }}</strong>
+                  <small class="muted" *ngIf="bill.customer_phone">{{ bill.customer_phone }}</small>
+                </div>
+              </td>
+              <td class="muted">{{ bill.store_name || 'Mumbai Flagship Hub' }}</td>
+              <td>{{ bill.product_service || 'Financial Advisory' }}</td>
+              <td class="mono text-xs">
+                <div class="tax-breakup">
+                  <span>Sub: {{ bill.subtotal_display || bill.amount }}</span>
+                  <span class="muted">CGST (9%): {{ bill.cgst_amount_display || '₹0.00' }}</span>
+                  <span class="muted">SGST (9%): {{ bill.sgst_amount_display || '₹0.00' }}</span>
+                </div>
+              </td>
+              <td class="mono font-semibold">{{ bill.total_amount_display || bill.amount }}</td>
+              <td><span [class]="statusClass(bill.status)">{{ bill.status_display || bill.status }}</span></td>
+              <td class="muted text-xs">{{ bill.date }}</td>
+              <td class="bill-actions">
+                <!-- Customer Pay Now -->
+                <button
+                  *ngIf="isCustomer && bill.status === 'unpaid'"
+                  class="button button-sm pay-btn"
+                  type="button"
+                  (click)="openPayModal(bill)"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                    <line x1="1" y1="10" x2="23" y2="10"></line>
+                  </svg>
+                  Pay Now
+                </button>
+
+                <!-- Customer Pending badge -->
+                <span *ngIf="isCustomer && bill.status === 'pending'" class="pill warning">
+                  Pending Verification
+                </span>
+
+                <!-- Approver actions on bill -->
+                <button
+                  *ngIf="isApprover && bill.status === 'pending'"
+                  class="button-success button-sm"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="approvePayment(bill)"
+                  title="Approve customer payment and mark invoice as Paid"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  Approve
+                </button>
+
+                <!-- In-app view receipt modal -->
+                <button
+                  class="button-secondary button-sm"
+                  type="button"
+                  (click)="openReceiptModal(bill)"
+                  title="View Indian GST Tax Invoice"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View
+                </button>
+
+                <!-- Download Official PDF Receipt (ReportLab) -->
+                <button
+                  class="button-secondary button-sm bill-download"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="downloadReceiptPdf(bill)"
+                  title="Download Official Indian GST Tax Invoice (PDF)"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  PDF
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="visibleBills.length === 0">
+              <td colspan="9" class="empty-row">No invoices found matching current criteria.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAll()"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="bills.length > initialLimit">
+      <button class="btn-see-more" [class.expanded]="showAll()" type="button" (click)="toggleExpand()">
+        <span *ngIf="!showAll()">See More ({{ bills.length - initialLimit }} more invoices) &darr;</span>
+        <span *ngIf="showAll()">Show Less &uarr;</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 2: PAYMENTS APPROVAL & AUDIT TABLE -->
+  <section class="surface-card table-card" *ngIf="activeTab() === 'payments'">
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAll()"></div>
+      <div class="custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll()">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Invoice Ref</th>
+              <th>Customer</th>
+              <th>Amount (₹)</th>
+              <th>Method & VPA / Bank</th>
+              <th>Transaction ID</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let payment of visiblePayments">
+              <td class="mono font-semibold text-primary">{{ payment.payment_id }}</td>
+              <td class="mono">{{ payment.invoice_number || 'INV-REF' }}</td>
+              <td>{{ payment.customer_name }}</td>
+              <td class="mono font-semibold">{{ payment.amount_display }}</td>
+              <td>
+                <div class="method-info">
+                  <span class="method-tag">{{ payment.payment_method_display || payment.payment_method }}</span>
+                  <small class="muted mono" *ngIf="payment.upi_id">{{ payment.upi_id }}</small>
+                  <small class="muted" *ngIf="payment.bank_name">{{ payment.bank_name }}</small>
+                </div>
+              </td>
+              <td class="mono text-xs text-muted">{{ payment.transaction_id || 'N/A' }}</td>
+              <td><span [class]="statusClass(payment.status)">{{ payment.status_display || payment.status }}</span></td>
+              <td class="muted text-xs">{{ payment.created_at ? (payment.created_at | date:'short') : 'Recently' }}</td>
+              <td class="bill-actions">
+                <!-- Approver Actions: Approve / Reject -->
+                <ng-container *ngIf="isApprover && (payment.status === 'pending' || payment.status === 'pending_approval')">
+                  <button
+                    class="button-success button-sm"
+                    type="button"
+                    [disabled]="actionLoading()"
+                    (click)="approvePayment(payment)"
+                    title="Approve this transaction and issue GST receipt"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Approve
+                  </button>
+
+                  <button
+                    class="button-danger button-sm"
+                    type="button"
+                    [disabled]="actionLoading()"
+                    (click)="openRejectModal(payment)"
+                    title="Reject payment with reason"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    Reject
+                  </button>
+                </ng-container>
+
+                <!-- Super Admin Refund Action -->
+                <button
+                  *ngIf="isSuperAdmin && payment.status === 'paid'"
+                  class="button-purple button-sm"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="openRefundModal(payment)"
+                  title="Process refund for this transaction"
+                >
+                  Refund
+                </button>
+
+                <!-- View In-App Receipt -->
+                <button
+                  class="button-secondary button-sm"
+                  type="button"
+                  (click)="openReceiptModal(payment)"
+                  title="Preview Indian GST Tax Receipt"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  View
+                </button>
+
+                <!-- Download Official PDF Receipt (ReportLab) -->
+                <button
+                  class="button-secondary button-sm bill-download"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="downloadReceiptPdf(payment)"
+                  title="Download Official Indian GST Tax Invoice (PDF)"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  PDF
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="visiblePayments.length === 0">
+              <td colspan="9" class="empty-row">No payment records found matching current criteria.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAll()"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="payments.length > initialLimit">
+      <button class="btn-see-more" [class.expanded]="showAll()" type="button" (click)="toggleExpand()">
+        <span *ngIf="!showAll()">See More ({{ payments.length - initialLimit }} more records) &darr;</span>
+        <span *ngIf="showAll()">Show Less &uarr;</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- TAB 3: GST & REVENUE ANALYTICS -->
+  <section class="analytics-container" *ngIf="activeTab() === 'analytics'">
+    <div class="analytics-grid">
+      <!-- Tax Compliance Card -->
+      <div class="surface-card compliance-card">
+        <div class="card-header-line">
+          <div class="flex items-center gap-2">
+            <span class="compliance-badge">GST COMPLIANT</span>
+            <h3>Indian GST Profile & Entity Information</h3>
+          </div>
+          <span class="muted text-xs">Rule 46 of CGST Rules, 2017</span>
+        </div>
+        <div class="compliance-body">
+          <div class="info-row">
+            <span class="label">Legal Entity Name</span>
+            <strong>EquityEdge Technologies Private Limited</strong>
+          </div>
+          <div class="info-row">
+            <span class="label">GSTIN / UIN</span>
+            <strong class="mono text-primary">27AAACE1234F1Z5</strong>
+          </div>
+          <div class="info-row">
+            <span class="label">State / Union Territory</span>
+            <span>Maharashtra (State Code: 27)</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Registered Address</span>
+            <span>Level 14, Tower B, Bandra Kurla Complex (BKC), Bandra East, Mumbai 400051</span>
+          </div>
+          <div class="info-row">
+            <span class="label">SAC Code (Services)</span>
+            <span class="mono">997159 - Financial Advisory, Broking & Wealth Management</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Applicable Tax Rates</span>
+            <span>18% Total GST (9% CGST + 9% SGST for Intra-State, 18% IGST for Inter-State)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Gateway Integration Status -->
+      <div class="surface-card gateway-card">
+        <h3>Integrated Indian Payment Channels</h3>
+        <div class="gateway-list">
+          <div class="gateway-item">
+            <div class="gateway-icon upi-bg">UPI</div>
+            <div class="gateway-details">
+              <strong>Unified Payments Interface (UPI 2.0)</strong>
+              <p class="muted">Instant VPA verification, PhonePe, Google Pay, Paytm, BHIM</p>
+            </div>
+            <span class="status-chip active-chip">Active</span>
+          </div>
+
+          <div class="gateway-item">
+            <div class="gateway-icon net-bg">NET</div>
+            <div class="gateway-details">
+              <strong>Net Banking Direct Debit</strong>
+              <p class="muted">State Bank of India, HDFC Bank, ICICI Bank, Axis, Kotak</p>
+            </div>
+            <span class="status-chip active-chip">Active</span>
+          </div>
+
+          <div class="gateway-item">
+            <div class="gateway-icon card-bg">CARD</div>
+            <div class="gateway-details">
+              <strong>RuPay & Card Networks</strong>
+              <p class="muted">Domestic RuPay Debit, Visa, MasterCard 3D-Secure 2.0</p>
+            </div>
+            <span class="status-chip active-chip">Active</span>
+          </div>
+
+          <div class="gateway-item">
+            <div class="gateway-icon cash-bg">CASH</div>
+            <div class="gateway-details">
+              <strong>Agent Hub Physical Receipts</strong>
+              <p class="muted">Store hub cash counters with authorized agent verification</p>
+            </div>
+            <span class="status-chip active-chip">Active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL 1: CREATE BILL (Agent / Approver) -->
+  <div class="modal-backdrop" *ngIf="showCreateBillModal()" (click)="closeCreateBillModal()">
+    <div class="modal-container surface-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Create Indian GST Tax Invoice</h3>
+          <p class="muted">Issue an authentic GST-compliant bill for customer wealth management services.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeCreateBillModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitCreateBill()">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bill-customer">Client Full Name *</label>
+            <input
+              id="bill-customer"
+              class="input"
+              type="text"
+              [(ngModel)]="newBillCustomerName"
+              name="newBillCustomerName"
+              placeholder="e.g. Rahul Sharma"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="bill-phone">Phone Number (+91 Indian Mobile) *</label>
+            <input
+              id="bill-phone"
+              class="input mono"
+              type="text"
+              [(ngModel)]="newBillCustomerPhone"
+              name="newBillCustomerPhone"
+              placeholder="+91 98201 12345"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bill-email">Client Email Address</label>
+            <input
+              id="bill-email"
+              class="input"
+              type="email"
+              [(ngModel)]="newBillCustomerEmail"
+              name="newBillCustomerEmail"
+              placeholder="rahul.sharma@example.in"
+            />
+          </div>
+
+          <div class="field">
+            <label for="bill-store">Originating Store Hub</label>
+            <select
+              id="bill-store"
+              class="input"
+              [(ngModel)]="newBillStoreId"
+              name="newBillStoreId"
+            >
+              <option *ngFor="let s of stores()" [value]="s.id">{{ s.name }} ({{ s.location }})</option>
+              <option value="" *ngIf="stores().length === 0">EquityEdge Mumbai Flagship Hub</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Product / Advisory Service *</label>
+          <div class="product-pills-row">
+            <button
+              *ngFor="let p of productOptions"
+              type="button"
+              class="product-pill"
+              [class.product-pill--active]="newBillProduct() === p.name"
+              (click)="onProductSelect(p.name)"
+            >
+              {{ p.name }} (₹{{ p.price }})
+            </button>
+          </div>
+          <input
+            class="input"
+            type="text"
+            [(ngModel)]="newBillProduct"
+            name="newBillProduct"
+            placeholder="Service description"
+            required
+          />
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="bill-qty">Quantity</label>
+            <input
+              id="bill-qty"
+              class="input mono"
+              type="number"
+              min="1"
+              [(ngModel)]="newBillQuantity"
+              name="newBillQuantity"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="bill-unit-price">Unit Price (₹)</label>
+            <input
+              id="bill-unit-price"
+              class="input mono"
+              type="number"
+              min="1"
+              [(ngModel)]="newBillUnitPrice"
+              name="newBillUnitPrice"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="bill-due-date">Due Date</label>
+            <input
+              id="bill-due-date"
+              class="input"
+              type="date"
+              [(ngModel)]="newBillDueDate"
+              name="newBillDueDate"
+            />
+          </div>
+        </div>
+
+        <!-- Live Real-Time GST Calculation Summary Card -->
+        <div class="tax-calculation-card">
+          <div class="calc-row">
+            <span>Taxable Subtotal</span>
+            <strong class="mono">₹{{ computedSubtotal().toLocaleString('en-IN', { minimumFractionDigits: 2 }) }}</strong>
+          </div>
+          <div class="calc-row">
+            <span>CGST (Central Tax @ 9%)</span>
+            <strong class="mono text-muted">+ ₹{{ computedCgst().toLocaleString('en-IN', { minimumFractionDigits: 2 }) }}</strong>
+          </div>
+          <div class="calc-row">
+            <span>SGST (State Tax @ 9%)</span>
+            <strong class="mono text-muted">+ ₹{{ computedSgst().toLocaleString('en-IN', { minimumFractionDigits: 2 }) }}</strong>
+          </div>
+          <div class="calc-row calc-row--total">
+            <strong>Grand Total Due (Incl. 18% GST)</strong>
+            <strong class="mono text-primary font-bold text-lg">₹{{ computedGrandTotal().toLocaleString('en-IN', { minimumFractionDigits: 2 }) }}</strong>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="bill-notes">Invoice Notes / Description</label>
+          <input
+            id="bill-notes"
+            class="input"
+            type="text"
+            [(ngModel)]="newBillNotes"
+            name="newBillNotes"
+            placeholder="e.g. Advisory fees for Q3 2026"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeCreateBillModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading()">
+            {{ actionLoading() ? 'Generating...' : 'Issue GST Tax Invoice' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PAY BILL (Indian Payment Methods) -->
+  <div class="modal-backdrop" *ngIf="showPayModal() && selectedBillToPay() as bill" (click)="closePayModal()">
+    <div class="modal-container surface-card modal-md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Pay Tax Invoice</h3>
+          <p class="muted">Pay invoice {{ bill.invoice_number || bill.bill_number || bill.id }} for {{ bill.customer_name || bill.customer }}.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closePayModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="bill-pay-summary">
+          <div class="bill-pay-row">
+            <span>Invoice Reference</span>
+            <span class="mono text-primary font-semibold">{{ bill.invoice_number || bill.bill_number || bill.id }}</span>
+          </div>
+          <div class="bill-pay-row">
+            <span>Client Name</span>
+            <span>{{ bill.customer_name || bill.customer }}</span>
+          </div>
+          <div class="bill-pay-row">
+            <span>Service</span>
+            <span>{{ bill.product_service || 'Advisory' }}</span>
+          </div>
+          <div class="bill-pay-row">
+            <span>Taxable Subtotal</span>
+            <span class="mono">{{ bill.subtotal_display || bill.amount }}</span>
+          </div>
+          <div class="bill-pay-row">
+            <span>GST (18% Total)</span>
+            <span class="mono">{{ bill.gst_amount_display || '₹0.00' }}</span>
+          </div>
+          <div class="bill-pay-row bill-pay-amount">
+            <strong>Total Amount to Pay</strong>
+            <strong class="mono text-primary text-xl">{{ bill.total_amount_display || bill.amount }}</strong>
+          </div>
+        </div>
+
+        <!-- Payment Channel Tabs -->
+        <div class="field">
+          <label>Select Indian Payment Method</label>
+          <div class="payment-method-selector">
+            <button
+              type="button"
+              class="method-btn"
+              [class.method-btn--active]="selectedPaymentMethod() === 'upi'"
+              (click)="selectedPaymentMethod.set('upi')"
+            >
+              <strong>UPI</strong>
+              <small>PhonePe / GPay / Paytm / BHIM</small>
+            </button>
+            <button
+              type="button"
+              class="method-btn"
+              [class.method-btn--active]="selectedPaymentMethod() === 'net_banking'"
+              (click)="selectedPaymentMethod.set('net_banking')"
+            >
+              <strong>Net Banking</strong>
+              <small>SBI / HDFC / ICICI / Axis</small>
+            </button>
+            <button
+              type="button"
+              class="method-btn"
+              [class.method-btn--active]="selectedPaymentMethod() === 'debit_card'"
+              (click)="selectedPaymentMethod.set('debit_card')"
+            >
+              <strong>Cards</strong>
+              <small>RuPay / Visa / Master</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- UPI Channel Form -->
+        <div class="method-subform" *ngIf="selectedPaymentMethod() === 'upi'">
+          <label class="text-xs text-muted mb-1 block">Quick Select Indian UPI ID</label>
+          <div class="quick-upi-chips">
+            <button
+              *ngFor="let u of popularUpiIds"
+              type="button"
+              class="upi-chip"
+              [class.upi-chip--active]="upiId() === u.label"
+              (click)="upiId.set(u.label)"
+            >
+              {{ u.label }}
+            </button>
+          </div>
+          <div class="field mt-2">
+            <label for="upi-vpa">Or Enter Custom UPI Virtual Payment Address (VPA)</label>
+            <input
+              id="upi-vpa"
+              class="input mono"
+              type="text"
+              [(ngModel)]="upiId"
+              placeholder="e.g. mobile@upi"
+            />
+          </div>
+        </div>
+
+        <!-- Net Banking Channel Form -->
+        <div class="method-subform" *ngIf="selectedPaymentMethod() === 'net_banking'">
+          <div class="field">
+            <label for="nb-bank">Select Your Indian Bank</label>
+            <select id="nb-bank" class="input" [(ngModel)]="bankName">
+              <option *ngFor="let b of indianBanks" [value]="b">{{ b }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Card Channel Form -->
+        <div class="method-subform" *ngIf="selectedPaymentMethod() === 'debit_card'">
+          <div class="field">
+            <label for="card-num">Card Number</label>
+            <input
+              id="card-num"
+              class="input mono"
+              type="text"
+              [(ngModel)]="cardNumber"
+              placeholder="4532 8901 2345 6789"
+            />
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="card-exp">Expiry (MM/YY)</label>
+              <input id="card-exp" class="input mono" type="text" [(ngModel)]="cardExpiry" placeholder="12/28" />
+            </div>
+            <div class="field">
+              <label for="card-cvv">CVV</label>
+              <input id="card-cvv" class="input mono" type="password" maxlength="3" [(ngModel)]="cardCvv" placeholder="•••" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closePayModal()">Cancel</button>
+          <button class="button" type="button" [disabled]="actionLoading()" (click)="submitPayment()">
+            {{ actionLoading() ? 'Authorizing...' : 'Pay ' + (bill.total_amount_display || bill.amount) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: REJECT PAYMENT (Super User / Admin) -->
+  <div class="modal-backdrop" *ngIf="showRejectModal() && selectedPaymentToAction() as p" (click)="closeRejectModal()">
+    <div class="modal-container surface-card modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Reject Payment {{ p.payment_id }}</h3>
+          <p class="muted">Amount: {{ p.amount_display }} from {{ p.customer_name }}</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeRejectModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="reject-reason">Reason for Rejection *</label>
+          <textarea
+            id="reject-reason"
+            class="input"
+            rows="3"
+            [(ngModel)]="rejectionReason"
+            placeholder="e.g. UTR reference not found in bank ledger"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeRejectModal()">Cancel</button>
+          <button class="button-danger" type="button" [disabled]="actionLoading()" (click)="confirmRejectPayment()">
+            {{ actionLoading() ? 'Rejecting...' : 'Confirm Rejection' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: REFUND PAYMENT (Super Admin) -->
+  <div class="modal-backdrop" *ngIf="showRefundModal() && selectedPaymentToAction() as p" (click)="closeRefundModal()">
+    <div class="modal-container surface-card modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Process Customer Refund</h3>
+          <p class="muted">Refund {{ p.amount_display }} for {{ p.payment_id }}</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeRefundModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="refund-reason">Refund Justification / Ticket # *</label>
+          <textarea
+            id="refund-reason"
+            class="input"
+            rows="3"
+            [(ngModel)]="refundReason"
+            placeholder="e.g. Customer requested cancellation per 14-day policy"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeRefundModal()">Cancel</button>
+          <button class="button-purple" type="button" [disabled]="actionLoading()" (click)="confirmRefundPayment()">
+            {{ actionLoading() ? 'Refunding...' : 'Confirm Refund' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE COMPANY BILL REQUEST (Operational Staff / Super User / Super Admin) -->
+  <div class="modal-backdrop" *ngIf="showCreateCompanyBillModal()" (click)="closeCreateCompanyBillModal()">
+    <div class="modal-container surface-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Create Company Operational Bill Request</h3>
+          <p class="muted">Submit an operational expense request for company/store hub review and treasury disbursement.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeCreateCompanyBillModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitCompanyBillRequest()">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="req-company">Company Legal Entity *</label>
+            <input
+              id="req-company"
+              class="input"
+              type="text"
+              [(ngModel)]="reqCompanyName"
+              name="reqCompanyName"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="req-store">Store Hub / Branch Location *</label>
+            <select
+              id="req-store"
+              class="input"
+              [ngModel]="reqStoreId()"
+              (ngModelChange)="onStoreSelect($event)"
+              name="reqStoreId"
+              required
+            >
+              <option *ngFor="let s of stores()" [value]="s.id">{{ s.name }} ({{ s.location }})</option>
+              <option value="STR-001" *ngIf="stores().length === 0">EquityEdge Mumbai Flagship Hub</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="req-type">Request Type / Expense Category *</label>
+            <select
+              id="req-type"
+              class="input"
+              [(ngModel)]="reqType"
+              name="reqType"
+              required
+            >
+              <option *ngFor="let t of requestTypes" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="req-due">Due Date *</label>
+            <input
+              id="req-due"
+              class="input"
+              type="date"
+              [(ngModel)]="reqDueDate"
+              name="reqDueDate"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="req-purpose">Payment Purpose *</label>
+          <input
+            id="req-purpose"
+            class="input"
+            type="text"
+            [(ngModel)]="reqPurpose"
+            name="reqPurpose"
+            placeholder="e.g. Monthly commercial lease payment for Bandra West premise"
+            required
+          />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="req-amount">Base Expense Amount (₹) *</label>
+            <input
+              id="req-amount"
+              class="input mono"
+              type="number"
+              min="1"
+              step="100"
+              [(ngModel)]="reqAmount"
+              name="reqAmount"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="req-requester">Requested By *</label>
+            <input
+              id="req-requester"
+              class="input"
+              type="text"
+              [(ngModel)]="reqRequestedBy"
+              name="reqRequestedBy"
+              placeholder="Operational Staff Name"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Calculated GST Breakdown Preview -->
+        <div class="tax-summary-box">
+          <div class="tax-summary-row">
+            <span>Base Taxable Amount:</span>
+            <strong class="mono">₹{{ reqAmount().toLocaleString('en-IN') }}</strong>
+          </div>
+          <div class="tax-summary-row">
+            <span>Applicable GST (18% - CGST 9% + SGST 9%):</span>
+            <strong class="mono text-muted">₹{{ computedReqGst().toLocaleString('en-IN') }}</strong>
+          </div>
+          <div class="tax-summary-row tax-summary-row--total">
+            <span>Total Gross Expense (INR):</span>
+            <strong class="mono text-primary font-bold">₹{{ computedReqTotal().toLocaleString('en-IN') }}</strong>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="req-desc">Description & Operational Notes</label>
+          <textarea
+            id="req-desc"
+            class="input"
+            rows="2"
+            [(ngModel)]="reqDescription"
+            name="reqDescription"
+            placeholder="Provide operational details, vendor account numbers, or billing terms..."
+          ></textarea>
+        </div>
+
+        <!-- Supporting Bill / Invoice Attachment -->
+        <div class="field">
+          <label>Supporting Bill / Invoice Proof</label>
+          <div class="attachment-upload-zone" *ngIf="!reqAttachment()">
+            <input
+              type="file"
+              id="attachment-file"
+              class="file-input-hidden"
+              accept=".pdf,.png,.jpg,.jpeg"
+              (change)="onAttachmentSelected($event)"
+            />
+            <label for="attachment-file" class="upload-label">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Click to upload utility bill, lease agreement, or vendor invoice (PDF / PNG / JPG)</span>
+            </label>
+          </div>
+
+          <div class="attachment-preview-card" *ngIf="reqAttachment()">
+            <div class="attachment-info">
+              <span class="attachment-icon">📎</span>
+              <span class="attachment-name">{{ reqAttachmentName() || 'Attached Invoice Proof' }}</span>
+              <span class="pill success text-xs">Ready</span>
+            </div>
+            <button type="button" class="button-danger button-sm" (click)="removeAttachment()">Remove</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeCreateCompanyBillModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading()">
+            <span *ngIf="actionLoading()">Submitting Request...</span>
+            <span *ngIf="!actionLoading()">Submit Bill Request (Status: Requested 🔵)</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MARK AS PAID (Super Admin Exclusive Authority) -->
+  <div class="modal-backdrop" *ngIf="showMarkPaidModal()" (click)="closeMarkPaidModal()">
+    <div class="modal-container surface-card modal-md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="pill primary">SUPER ADMIN EXCLUSIVE</span>
+            <h3>Authorize & Mark Bill as Paid</h3>
+          </div>
+          <p class="muted">Execute corporate treasury payout and generate official payment voucher.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeMarkPaidModal()">&times;</button>
+      </div>
+
+      <div class="modal-body" *ngIf="selectedBillToMarkPaid() as bill">
+        <div class="bill-summary-banner">
+          <div>
+            <strong>{{ bill.invoice_number || bill.bill_number || bill.id }}</strong> - {{ bill.payment_purpose || bill.request_type }}
+            <div class="text-xs muted">{{ bill.company_name }} | {{ bill.store_name }}</div>
+          </div>
+          <div class="mono font-bold text-lg text-primary">
+            {{ bill.total_amount_display || bill.amount }}
+          </div>
+        </div>
+
+        <div class="field mt-4">
+          <label for="paid-method">Treasury Disbursement Method *</label>
+          <select id="paid-method" class="input" [(ngModel)]="paidPaymentMethod">
+            <option value="Corporate Escrow / RTGS">Corporate Escrow / RTGS</option>
+            <option value="Corporate Net Banking (SBI / HDFC)">Corporate Net Banking (SBI / HDFC)</option>
+            <option value="Direct NEFT Transfer">Direct NEFT Transfer</option>
+            <option value="Corporate Cheque / Demand Draft">Corporate Cheque / Demand Draft</option>
+            <option value="UPI Corporate Gateway">UPI Corporate Gateway</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="paid-txn">Bank UTR / Transaction Reference ID *</label>
+          <input
+            id="paid-txn"
+            class="input mono"
+            type="text"
+            [(ngModel)]="paidTxnId"
+            placeholder="e.g. UTR-RBI-1092837410"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="paid-notes">Treasury Notes / Audit Justification</label>
+          <textarea
+            id="paid-notes"
+            class="input"
+            rows="2"
+            [(ngModel)]="paidNotes"
+            placeholder="Disbursed via Corporate Treasury Bank Account..."
+          ></textarea>
+        </div>
+
+        <div class="security-disclaimer">
+          <small class="muted">
+            🔒 By proceeding, you confirm that corporate funds have been disbursed. The bill status will advance to <strong>Paid ✅</strong> and an official voucher with Super Admin digital signature will be released.
+          </small>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeMarkPaidModal()">Cancel</button>
+          <button
+            class="button-success"
+            type="button"
+            [disabled]="actionLoading() || !paidTxnId().trim()"
+            (click)="confirmMarkBillPaid()"
+          >
+            <span *ngIf="actionLoading()">Disbursing...</span>
+            <span *ngIf="!actionLoading()">Confirm Payout & Mark as Paid ✅</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REJECT BILL REQUEST (Super User / Super Admin) -->
+  <div class="modal-backdrop" *ngIf="showRejectBillModal()" (click)="closeRejectCompanyBillModal()">
+    <div class="modal-container surface-card modal-md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Reject Bill Request</h3>
+          <p class="muted">Return this operational expense request to the store hub with a formal explanation.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeRejectCompanyBillModal()">&times;</button>
+      </div>
+
+      <div class="modal-body" *ngIf="selectedBillToReject() as bill">
+        <div class="bill-summary-banner border-danger">
+          <div>
+            <strong>{{ bill.invoice_number || bill.bill_number || bill.id }}</strong>
+            <div class="text-xs muted">{{ bill.payment_purpose || bill.request_type }} ({{ bill.store_name }})</div>
+          </div>
+          <div class="mono font-bold text-danger">
+            {{ bill.total_amount_display || bill.amount }}
+          </div>
+        </div>
+
+        <div class="field mt-4">
+          <label for="bill-reject-reason">Reason for Rejection *</label>
+          <textarea
+            id="bill-reject-reason"
+            class="input"
+            rows="3"
+            [(ngModel)]="billRejectionReason"
+            placeholder="e.g. Expense exceeds allocated quarterly store budget; invoice attachment unreadable..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeRejectCompanyBillModal()">Cancel</button>
+          <button
+            class="button-danger"
+            type="button"
+            [disabled]="actionLoading() || !billRejectionReason().trim()"
+            (click)="confirmRejectCompanyBill()"
+          >
+            <span *ngIf="actionLoading()">Rejecting...</span>
+            <span *ngIf="!actionLoading()">Confirm Rejection 🔴</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: IN-APP RECEIPT & CORPORATE VOUCHER PREVIEW -->
+  <div class="modal-backdrop" *ngIf="showReceiptModal()" (click)="closeReceiptModal()">
+    <div class="modal-container surface-card modal-lg receipt-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header no-print">
+        <div>
+          <h3>{{ selectedReceiptBill()?.request_type ? 'Corporate Expense Payment Voucher' : 'Indian GST Tax Invoice Preview' }}</h3>
+          <p class="muted">
+            {{ selectedReceiptBill()?.request_type ? 'Official Internal Treasury Record & Audit Voucher' : 'Compliant with Section 31 of Central Goods and Services Tax Act, 2017' }}
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="button-secondary button-sm" type="button" (click)="printReceipt()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Print
+          </button>
+          <button
+            class="button button-sm"
+            type="button"
+            (click)="selectedReceiptBill()?.request_type ? downloadCompanyBillReceipt(selectedReceiptBill()!) : downloadReceiptPdf(selectedReceiptPayment() || selectedReceiptBill()!)"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download PDF
+          </button>
+          <button class="modal-close" type="button" (click)="closeReceiptModal()">&times;</button>
+        </div>
+      </div>
+
+      <!-- Printable Document Container -->
+      <div class="receipt-document">
+        <!-- CORPORATE VOUCHER VIEW (for company operational bills) -->
+        <ng-container *ngIf="selectedReceiptBill()?.request_type">
+          <div class="receipt-doc-header">
+            <div>
+              <div class="receipt-brand">{{ selectedReceiptBill()?.company_name || 'EQUITYEDGE TECHNOLOGIES PVT. LTD.' }}</div>
+              <div class="receipt-subbrand">Corporate Treasury & Operations Disbursement Voucher</div>
+              <div class="receipt-address">
+                Corporate HQ: Level 14, Tower B, Bandra Kurla Complex (BKC), Mumbai 400051<br/>
+                CIN: U72900MH2024PTC123456 | GSTIN: 27AAACE1234F1Z5
+              </div>
+            </div>
+            <div class="invoice-meta-box">
+              <div class="invoice-badge" [class.badge-paid]="selectedReceiptBill()?.status === 'paid'">
+                {{ (selectedReceiptBill()?.status === 'paid') ? 'DISBURSEMENT VOUCHER' : 'EXPENSE REQUEST' }}
+              </div>
+              <div class="meta-row">
+                <span>Voucher No:</span>
+                <strong class="mono">{{ selectedReceiptBill()?.invoice_number || selectedReceiptBill()?.bill_number || 'RCPT-VOUCHER' }}</strong>
+              </div>
+              <div class="meta-row">
+                <span>Status:</span>
+                <span class="mono font-semibold">{{ statusIcon(selectedReceiptBill()?.status || '') }} {{ (selectedReceiptBill()?.status || 'requested') | uppercase }}</span>
+              </div>
+              <div class="meta-row">
+                <span>Due Date:</span>
+                <span>{{ selectedReceiptBill()?.due_date || 'Immediate' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-parties">
+            <div class="party-box">
+              <div class="party-title">DISBURSED / ALLOCATED TO</div>
+              <div class="party-name">{{ selectedReceiptBill()?.store_name || 'Corporate Hub' }}</div>
+              <div class="party-detail">Category: <strong>{{ selectedReceiptBill()?.request_type }}</strong></div>
+              <div class="party-detail">Requested By: {{ selectedReceiptBill()?.requested_by || 'Store Staff' }}</div>
+              <div class="party-detail" *ngIf="selectedReceiptBill()?.approved_by">Approved By: {{ selectedReceiptBill()?.approved_by }}</div>
+            </div>
+            <div class="party-box">
+              <div class="party-title">TREASURY DISBURSEMENT AUDIT</div>
+              <div class="party-name">Corporate Finance Desk</div>
+              <div class="party-detail" *ngIf="selectedReceiptBill()?.paid_by">Authorized By: <strong>{{ selectedReceiptBill()?.paid_by }} (Super Admin)</strong></div>
+              <div class="party-detail" *ngIf="selectedReceiptBill()?.payment_method">Payment Mode: {{ selectedReceiptBill()?.payment_method }}</div>
+              <div class="party-detail" *ngIf="selectedReceiptBill()?.transaction_id">UTR / Txn ID: <span class="mono">{{ selectedReceiptBill()?.transaction_id }}</span></div>
+              <div class="party-detail" *ngIf="selectedReceiptBill()?.rejection_reason && selectedReceiptBill()?.status === 'rejected'">
+                <span class="text-danger">Rejection Reason: {{ selectedReceiptBill()?.rejection_reason }}</span>
+              </div>
+            </div>
+          </div>
+
+          <table class="receipt-items-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Expense Purpose & Description</th>
+                <th>Category</th>
+                <th>Qty</th>
+                <th>Taxable Value (₹)</th>
+                <th>18% GST (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>
+                  <strong>{{ selectedReceiptBill()?.payment_purpose || 'Operational Expense' }}</strong>
+                  <div class="muted text-xs" *ngIf="selectedReceiptBill()?.description">{{ selectedReceiptBill()?.description }}</div>
+                </td>
+                <td><span class="category-chip">{{ selectedReceiptBill()?.request_type }}</span></td>
+                <td class="mono">1</td>
+                <td class="mono">{{ selectedReceiptBill()?.subtotal_display || selectedReceiptBill()?.amount }}</td>
+                <td class="mono">{{ selectedReceiptBill()?.gst_display || '₹0.00' }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="receipt-summary-container">
+            <div class="qr-auth-box">
+              <div class="qr-placeholder">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 2h2v3h-2v-3zm3 3h3v3h-3v-3zm-5 1h2v2h-2v-2zm3-3h2v1h-2v-1z"/>
+                </svg>
+              </div>
+              <div class="qr-label">
+                <small class="muted">Corporate Treasury Security Seal</small>
+                <strong class="mono text-xs">SUPER-ADMIN-DIGITAL-AUTH-VERIFIED</strong>
+              </div>
+            </div>
+
+            <div class="receipt-totals-table">
+              <div class="total-row">
+                <span>Taxable Amount</span>
+                <span class="mono">{{ selectedReceiptBill()?.subtotal_display || selectedReceiptBill()?.amount }}</span>
+              </div>
+              <div class="total-row">
+                <span>CGST (9%)</span>
+                <span class="mono">{{ selectedReceiptBill()?.cgst_amount_display || '₹0.00' }}</span>
+              </div>
+              <div class="total-row">
+                <span>SGST (9%)</span>
+                <span class="mono">{{ selectedReceiptBill()?.sgst_amount_display || '₹0.00' }}</span>
+              </div>
+              <div class="total-row total-row--grand">
+                <strong>Gross Operational Disbursement (INR)</strong>
+                <strong class="mono text-primary font-bold text-lg">
+                  {{ selectedReceiptBill()?.total_amount_display || selectedReceiptBill()?.amount }}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-footer">
+            <div class="terms-box">
+              <small class="muted">Internal Treasury Record: This voucher represents an official operational expense disbursement authorized under EquityEdge corporate governance.</small>
+            </div>
+            <div class="signatory-box">
+              <div class="signature-line"></div>
+              <small class="text-muted">{{ selectedReceiptBill()?.paid_by || 'Super Admin' }}</small>
+              <strong class="text-xs">Authorized Treasury Signatory</strong>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- RETAIL CUSTOMER TAX INVOICE VIEW (when NOT a company operational bill) -->
+        <ng-container *ngIf="!selectedReceiptBill()?.request_type">
+          <div class="receipt-doc-header">
+            <div>
+              <div class="receipt-brand">EQUITYEDGE TECHNOLOGIES PVT. LTD.</div>
+              <div class="receipt-subbrand">SEBI Registered Research Analyst & Wealth Advisory Platform</div>
+              <div class="receipt-address">
+                Tower B, 14th Floor, Bandra Kurla Complex (BKC), Mumbai, Maharashtra - 400051<br/>
+                Email: contact&#64;equityedge.com | Helpline: +91 (022) 6789-0100
+              </div>
+              <div class="tax-id-row">
+                <span><strong>GSTIN:</strong> 27AAACE1234F1Z5</span>
+                <span><strong>PAN:</strong> AAACE1234F</span>
+                <span><strong>State:</strong> Maharashtra (Code: 27)</span>
+              </div>
+            </div>
+            <div class="invoice-meta-box">
+              <div class="invoice-badge">TAX INVOICE</div>
+              <div class="meta-row">
+                <span>Invoice No:</span>
+                <strong class="mono">{{ selectedReceiptBill()?.invoice_number || selectedReceiptPayment()?.invoice_number || 'INV-1001' }}</strong>
+              </div>
+              <div class="meta-row">
+                <span>Payment Ref:</span>
+                <strong class="mono">{{ selectedReceiptPayment()?.payment_id || 'PAY-REF' }}</strong>
+              </div>
+              <div class="meta-row">
+                <span>Date:</span>
+                <span>{{ selectedReceiptBill()?.date || '14 Sep 2026' }}</span>
+              </div>
+              <div class="meta-row">
+                <span>Place of Supply:</span>
+                <span>Maharashtra (27)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-parties">
+            <div class="party-box">
+              <div class="party-title">BILLED TO (RECIPIENT)</div>
+              <div class="party-name">{{ selectedReceiptBill()?.customer_name || selectedReceiptPayment()?.customer_name || 'Valued Customer' }}</div>
+              <div class="party-detail">{{ selectedReceiptBill()?.customer_phone || selectedReceiptPayment()?.customer_phone || '+91 98201 12345' }}</div>
+              <div class="party-detail">{{ selectedReceiptBill()?.customer_email || selectedReceiptPayment()?.customer_email || 'client@example.in' }}</div>
+              <div class="party-detail">Customer ID: {{ selectedReceiptBill()?.customer_id || 'CUST-DEFAULT' }}</div>
+            </div>
+            <div class="party-box">
+              <div class="party-title">ORIGINATING STORE HUB</div>
+              <div class="party-name">{{ selectedReceiptBill()?.store_name || 'EquityEdge Mumbai Flagship Hub' }}</div>
+              <div class="party-detail">Terminal ID: EQE-MUM-HUB-01</div>
+              <div class="party-detail">Payment Method: {{ (selectedReceiptPayment()?.payment_method_display || selectedReceiptPayment()?.payment_method || 'UPI') | uppercase }}</div>
+              <div class="party-detail" *ngIf="selectedReceiptPayment()?.upi_id">VPA: {{ selectedReceiptPayment()?.upi_id }}</div>
+              <div class="party-detail" *ngIf="selectedReceiptPayment()?.transaction_id">Txn ID: {{ selectedReceiptPayment()?.transaction_id }}</div>
+            </div>
+          </div>
+
+          <table class="receipt-items-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Description of Service</th>
+                <th>SAC Code</th>
+                <th>Qty</th>
+                <th>Unit Rate (₹)</th>
+                <th>Taxable Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>
+                  <strong>{{ selectedReceiptBill()?.product_service || 'Alpha Quantitative Model License' }}</strong>
+                  <div class="muted text-xs">{{ selectedReceiptBill()?.notes || 'Portfolio Advisory Services' }}</div>
+                </td>
+                <td class="mono">997159</td>
+                <td class="mono">{{ selectedReceiptBill()?.quantity || 1 }}</td>
+                <td class="mono">{{ selectedReceiptBill()?.unit_price || selectedReceiptBill()?.subtotal || '5,000.00' }}</td>
+                <td class="mono">{{ selectedReceiptBill()?.subtotal_display || selectedReceiptBill()?.amount || '5,000.00' }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="receipt-summary-container">
+            <div class="qr-auth-box">
+              <div class="qr-placeholder">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 2h2v3h-2v-3zm3 3h3v3h-3v-3zm-5 1h2v2h-2v-2zm3-3h2v1h-2v-1z"/>
+                </svg>
+              </div>
+              <div class="qr-label">
+                <small class="muted">IRN / Authentication Token</small>
+                <strong class="mono text-xs">DIGITAL-SEBI-GST-AUTH-VALID</strong>
+              </div>
+            </div>
+
+            <div class="receipt-totals-table">
+              <div class="total-row">
+                <span>Taxable Value</span>
+                <span class="mono">{{ selectedReceiptBill()?.subtotal_display || '₹5,000.00' }}</span>
+              </div>
+              <div class="total-row">
+                <span>CGST @ 9%</span>
+                <span class="mono">{{ selectedReceiptBill()?.cgst_amount_display || '₹450.00' }}</span>
+              </div>
+              <div class="total-row">
+                <span>SGST @ 9%</span>
+                <span class="mono">{{ selectedReceiptBill()?.sgst_amount_display || '₹450.00' }}</span>
+              </div>
+              <div class="total-row total-row--grand">
+                <strong>Total Invoice Amount (INR)</strong>
+                <strong class="mono text-primary font-bold text-lg">
+                  {{ selectedReceiptBill()?.total_amount_display || selectedReceiptPayment()?.amount_display || selectedReceiptBill()?.amount || '₹5,900.00' }}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-footer">
+            <div class="terms-box">
+              <small class="muted">Declaration: We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.</small>
+            </div>
+            <div class="signatory-box">
+              <div class="signature-line"></div>
+              <small class="text-muted">For EquityEdge Technologies Pvt. Ltd.</small>
+              <strong class="text-xs">Authorized Signatory</strong>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

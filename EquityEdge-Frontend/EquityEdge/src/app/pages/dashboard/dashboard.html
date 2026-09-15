@@ -1,0 +1,158 @@
+<div class="page-container" *ngIf="user as currentUser">
+  <div
+    class="market-ticker-bar surface-card sticky top-0 z-50 flex items-center gap-5 overflow-x-auto whitespace-nowrap scroll-smooth select-none cursor-grab active:cursor-grabbing no-scrollbar"
+    appScrollableTicker
+    [autoMarquee]="true"
+    [marqueeSpeed]="28"
+  >
+    <div class="ticker-item shrink-0" *ngFor="let idx of marketIndices; let last = last">
+      <span class="ticker-exchange-tag" [class.nse-tag]="idx.exchange === 'NSE'" [class.bse-tag]="idx.exchange === 'BSE'" [class.mcx-tag]="idx.exchange === 'MCX'">{{ idx.exchange }}</span>
+      <span class="ticker-name">{{ idx.name }}</span>
+      <strong class="mono ticker-val">{{ idx.value }}</strong>
+      <span [class.trend-up]="idx.up" [class.trend-down]="!idx.up" class="font-semibold">{{ idx.change }}</span>
+      <div class="ticker-divider shrink-0" *ngIf="!last"></div>
+    </div>
+  </div>
+
+  <section class="metric-grid">
+    <app-stat-card
+      *ngFor="let card of summaryCards"
+      [title]="card.title"
+      [value]="card.value"
+      [change]="card.change"
+      [tone]="card.tone"
+    ></app-stat-card>
+  </section>
+
+  <section class="dashboard-panels" [class.dashboard-panels--single]="currentUser.role === 'agent'">
+    <app-trend-chart
+      *ngIf="currentUser.role !== 'agent'"
+      [title]="chartTitle"
+      [subtitle]="chartSubtitle"
+      [data]="chartData"
+    ></app-trend-chart>
+
+    <article class="surface-card market-watch">
+      <div class="market-watch__header">
+        <div>
+          <h3>NSE &amp; BSE Market Pulse</h3>
+          <p>Real-time blue-chip equities &amp; derivatives intelligence.</p>
+        </div>
+
+        <div class="market-watch__actions">
+          <a class="button-ghost" routerLink="/dashboard/search" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+            Terminal →
+          </a>
+          <div class="market-watch__status">
+            <span class="market-watch__status-dot"></span>
+            <span>{{ marketFeedLabel() }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-fade-wrapper">
+        <div class="scroll-fade-top" *ngIf="showAllStocks()"></div>
+        <div class="market-watch__list custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAllStocks()">
+          <div class="market-watch__item" *ngFor="let stock of visibleStocks">
+            <a
+              routerLink="/dashboard/search"
+              [queryParams]="{ q: stock.symbol }"
+              style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0;"
+            >
+              <div class="stock-avatar-mini">{{ stock.symbol.slice(0, 2) }}</div>
+              <div style="min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 0.45rem;">
+                  <strong class="text-truncate">{{ stock.symbol }}</strong>
+                  <span class="exchange-badge" [class.exchange-badge--nse]="stock.exchange !== 'BSE' && !stock.symbol.endsWith('.BO')" [class.exchange-badge--bse]="stock.exchange === 'BSE' || stock.symbol.endsWith('.BO')">
+                    {{ stock.exchange || (stock.symbol.endsWith('.BO') ? 'BSE' : 'NSE') }}
+                  </span>
+                </div>
+                <p class="text-truncate" style="margin: 0.15rem 0 0; font-size: 0.78rem; color: var(--muted);">{{ stock.name }}</p>
+              </div>
+            </a>
+
+            <div class="market-watch__item-right">
+              <div class="market-watch__price">
+                <strong class="mono">{{ stock.price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+                <span [class.trend-up]="stock.change >= 0" [class.trend-down]="stock.change < 0" class="stock-change-pill mono">
+                  {{ stock.change >= 0 ? '+' : '' }}{{ stock.change }}%
+                </span>
+              </div>
+              <button class="button-primary button-xs btn-row-predict" type="button" (click)="openPrediction(stock)" title="Run AI prediction chart">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                AI
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-fade-bottom" *ngIf="showAllStocks()"></div>
+      </div>
+
+      <div class="section-toggle-footer" *ngIf="recentStocks.length > initialStocksLimit">
+        <button class="btn-see-more" [class.expanded]="showAllStocks()" type="button" (click)="toggleStocksExpand()">
+          <span *ngIf="!showAllStocks()">See More ({{ recentStocks.length - initialStocksLimit }} more) &darr;</span>
+          <span *ngIf="showAllStocks()">Show Less &uarr;</span>
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <div class="modal-backdrop" *ngIf="selectedStock()" (click)="closePrediction()">
+    <div class="modal-dialog surface-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div *ngIf="selectedStock() as stock">
+          <h2 class="modal-title">StockFusion AI Prediction: {{ stock.symbol }}</h2>
+          <p class="modal-subtitle">{{ stock.name }} &bull; Deep Learning Forecast</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closePrediction()">&times;</button>
+      </header>
+
+      <div class="modal-body">
+        <div *ngIf="predicting()" class="predicting-loader">
+          <div class="spinner"></div>
+          <p>Running StockFusion inference on 6-month historical candles...</p>
+        </div>
+
+        <div *ngIf="!predicting() && prediction() as pred" class="prediction-content">
+          <div class="prediction-summary-grid">
+            <div class="pred-card">
+              <span class="pred-label">Current Price</span>
+              <strong class="pred-val mono">{{ pred.current_price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div class="pred-card highlight">
+              <span class="pred-label">Tomorrow's Forecast</span>
+              <strong class="pred-val mono">{{ pred.tomorrow_price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+              <small [class.trend-up]="(pred.expected_return_pct || 0) >= 0" [class.trend-down]="(pred.expected_return_pct || 0) < 0">
+                {{ (pred.expected_return_pct || 0) >= 0 ? '+' : '' }}{{ pred.expected_return_pct }}%
+              </small>
+            </div>
+            <div class="pred-card">
+              <span class="pred-label">AI Recommendation</span>
+              <span class="pill" [class.success]="pred.recommendation === 'Buy'" [class.warning]="pred.recommendation === 'Hold'" [class.danger]="pred.recommendation === 'Sell'">
+                {{ pred.recommendation }}
+              </span>
+              <small class="conf-label">Confidence: {{ ((pred.confidence || 0) * 100).toFixed(1) }}%</small>
+            </div>
+          </div>
+
+          <app-stock-chart
+            *ngIf="selectedStock() as stock"
+            [symbol]="stock.symbol"
+            [currentPrice]="pred.current_price || stock.price"
+            [historicalData]="pred.chart_data || []"
+            [prediction]="pred"
+          ></app-stock-chart>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button class="button button--secondary" type="button" (click)="closePrediction()">Close</button>
+        <a class="button button--primary" routerLink="/dashboard/search" [queryParams]="{ q: selectedStock()?.symbol }">
+          Open Full Terminal →
+        </a>
+      </footer>
+    </div>
+  </div>
+</div>

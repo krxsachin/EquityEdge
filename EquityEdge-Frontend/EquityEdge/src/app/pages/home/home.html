@@ -1,0 +1,111 @@
+<div class="home-screen">
+  <nav class="page-container home-nav">
+    <a class="brand-row" routerLink="/">
+      <div class="brand-badge-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 3V6M7 18V21M5 6H9V18H5V6Z" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M17 7V10M17 14V17M15 10H19V14H15V10Z" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <strong class="gradient-text">EquityEdge</strong>
+      <span class="live-market-badge">
+        <span class="live-pulse-dot"></span>
+        NSE / BSE LIVE
+      </span>
+    </a>
+
+    <div class="home-nav__actions">
+      <a class="button-ghost" routerLink="/login">Sign In</a>
+      <a class="button" routerLink="/register">Get Started</a>
+    </div>
+  </nav>
+
+  <section class="page-container home-hero">
+    <div class="home-hero__copy">
+      <h1 class="section-title">
+        Institutional AI Equity &amp; Derivatives
+        <span class="gradient-text">for Indian Markets</span>
+      </h1>
+      <p class="section-copy">
+        Powered by StockFusion multi-task deep neural models, real-time NSE/BSE market feeds, live Option Chain analytics (PCR &amp; Max Pain), and a scalable MongoDB backend.
+      </p>
+
+      <div class="home-hero__details surface-card">
+        <p class="home-hero__details-title">Core Intelligence Capabilities</p>
+
+        <div class="home-hero__details-grid">
+          <article class="home-hero__detail">
+            <strong>StockFusion Multi-Task Deep Learning</strong>
+            <p>5-day closing price trajectory forecasts combined with Buy / Sell / Hold classifications trained with balanced loss weights and gradient clipping.</p>
+          </article>
+
+          <article class="home-hero__detail">
+            <strong>Live Option Chain &amp; Derivatives Analytics</strong>
+            <p>Real-time Put-Call Ratio (PCR), Max Pain strike calculation, ATM implied volatility, and full 21-strike CE/PE open interest ladders.</p>
+          </article>
+
+          <article class="home-hero__detail">
+            <strong>Unified MongoDB Architecture</strong>
+            <p>High-velocity document persistence across live equities, portfolio allocations, trade orders, and billing workflows.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-hero__panel surface-card">
+      <div class="home-hero__panel-header">
+        <div>
+          <p class="home-hero__panel-kicker">Live Market Pulse</p>
+          <h2>NSE Equities, AI Signals &amp; Derivatives</h2>
+        </div>
+        <span class="home-hero__sync mono">{{ liveClockLabel() }} IST</span>
+      </div>
+
+      <div class="home-hero__panel-grid">
+        <article class="home-hero__panel-card" [class.home-hero__panel-card--wide]="pulse.featured" *ngFor="let pulse of pulseCards()">
+          <span class="eyebrow">{{ pulse.eyebrow }}</span>
+          <p class="home-hero__metric mono">{{ pulse.value }}</p>
+          <p class="muted">{{ pulse.note }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-container">
+    <div class="home-stats surface-card">
+      <div class="home-stats__item" *ngFor="let stat of stats">
+        <p class="home-stats__value mono gradient-text">{{ stat.value }}</p>
+        <p class="muted">{{ stat.label }}</p>
+      </div>
+    </div>
+    <p class="home-stats__meta mono">Live visual sync · Mumbai Exchange Feed {{ liveClockLabel() }} IST</p>
+  </section>
+
+  <section class="page-container home-section">
+    <div class="home-section__heading">
+      <h2>Architecture &amp; Role-Based Capabilities</h2>
+      <p class="muted">Precision workflows customized for institutional analysts, operations agents, and retail investors.</p>
+    </div>
+
+    <div class="home-feature-grid">
+      <article class="surface-card home-feature-card" *ngFor="let feature of features">
+        <h3>{{ feature.title }}</h3>
+        <p class="muted">{{ feature.description }}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="page-container">
+    <div class="surface-card home-cta">
+      <div>
+        <h2>Ready to access the trading terminal?</h2>
+        <p class="muted">Sign in with demo accounts or register a new role to explore live predictions, option chains, and portfolios.</p>
+      </div>
+
+      <div class="home-cta__actions">
+        <a class="button" routerLink="/register">Create Account</a>
+        <a class="button-secondary" routerLink="/login">Sign In</a>
+      </div>
+    </div>
+  </section>
+</div>

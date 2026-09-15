@@ -1,0 +1,568 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <div class="flex items-center gap-2 mb-1">
+        <span class="badge-role">Store Management</span>
+        <span class="text-xs text-muted">MongoDB Live Data</span>
+      </div>
+      <h1 class="page-title">Manage Store</h1>
+      <p class="page-subtitle">Oversee regional wealth centers, branch managers, contact channels, and operational statuses.</p>
+    </div>
+    <div class="header-actions">
+      <button *ngIf="canManageStores" class="button" type="button" (click)="openAddStoreModal()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mr-1.5">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Add Store
+      </button>
+      <button class="button-secondary button-sm-icon" type="button" (click)="loadStores()" title="Refresh Stores" [disabled]="loading()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" [class.animate-spin]="loading()">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div *ngIf="notificationMsg()" class="notification-banner" [class.notification-error]="notificationType() === 'error'">
+    <div class="flex items-center gap-2">
+      <svg *ngIf="notificationType() === 'success'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <svg *ngIf="notificationType() === 'error'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span>{{ notificationMsg() }}</span>
+    </div>
+    <button type="button" class="notification-close" (click)="notificationMsg.set('')">&times;</button>
+  </div>
+
+  <!-- KPI / Metric Highlights -->
+  <section class="kpi-grid mb-6">
+    <div class="surface-card kpi-card">
+      <div class="kpi-icon kpi-icon-blue">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-value">{{ totalStoresCount() }}</div>
+        <div class="kpi-label">Total Centers</div>
+      </div>
+    </div>
+
+    <div class="surface-card kpi-card">
+      <div class="kpi-icon kpi-icon-green">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-value">{{ activeStoresCount() }}</div>
+        <div class="kpi-label">Active Branches</div>
+      </div>
+    </div>
+
+    <div class="surface-card kpi-card">
+      <div class="kpi-icon kpi-icon-amber">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-value">{{ maintenanceStoresCount() }}</div>
+        <div class="kpi-label">Under Maintenance</div>
+      </div>
+    </div>
+
+    <div class="surface-card kpi-card">
+      <div class="kpi-icon kpi-icon-gray">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="kpi-value">{{ inactiveStoresCount() }}</div>
+        <div class="kpi-label">Inactive Centers</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filter & Search Toolbar -->
+  <section class="surface-card toolbar-card mb-6">
+    <div class="toolbar-grid">
+      <!-- Search Input -->
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          class="input search-input"
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+          placeholder="Search store name, ID, city, manager, email..."
+        />
+        <button *ngIf="searchQuery()" class="search-clear" (click)="onSearchChange('')">&times;</button>
+      </div>
+
+      <!-- Status Filter -->
+      <div class="filter-group">
+        <label class="toolbar-label">Status</label>
+        <select class="input select toolbar-select" [ngModel]="statusFilter()" (ngModelChange)="onStatusFilterChange($event)">
+          <option value="All">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+
+      <!-- Sort By -->
+      <div class="filter-group">
+        <label class="toolbar-label">Sort</label>
+        <select class="input select toolbar-select" [ngModel]="sortBy()" (ngModelChange)="onSortChange($event)">
+          <option value="name_asc">Name (A-Z)</option>
+          <option value="name_desc">Name (Z-A)</option>
+          <option value="id_asc">Store ID</option>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+        </select>
+      </div>
+
+      <!-- Reset button -->
+      <div class="toolbar-actions">
+        <button
+          *ngIf="searchQuery() || statusFilter() !== 'All' || sortBy() !== 'name_asc'"
+          class="button-secondary button-sm"
+          type="button"
+          (click)="resetFilters()"
+        >
+          Reset Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Filter Summary -->
+    <div class="toolbar-footer">
+      <span class="text-xs text-muted">
+        Showing {{ paginatedStores().length }} of {{ filteredStores().length }} stores
+        <span *ngIf="filteredStores().length !== totalStoresCount()">(filtered from {{ totalStoresCount() }} total)</span>
+      </span>
+    </div>
+  </section>
+
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-state surface-card">
+    <div class="spinner"></div>
+    <p class="text-muted mt-3">Loading store records from MongoDB...</p>
+  </div>
+
+  <!-- Store Grid -->
+  <section *ngIf="!loading() && paginatedStores().length > 0" class="stores-grid">
+    <article class="surface-card store-card" *ngFor="let store of paginatedStores()">
+      <div class="store-card__top">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="store-id-badge">{{ store.store_id || ('STR-' + store.id) }}</span>
+          <span [class]="statusClass(store.status)">{{ store.status }}</span>
+        </div>
+        <h3 class="store-title">{{ store.name }}</h3>
+      </div>
+
+      <div class="store-details">
+        <div class="detail-row">
+          <svg class="detail-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span class="detail-text">{{ store.address || store.location }}</span>
+        </div>
+
+        <div class="detail-row">
+          <svg class="detail-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span class="detail-text"><strong>Manager:</strong> {{ store.owner || store.manager || 'Branch Manager' }}</span>
+        </div>
+
+        <div class="detail-row" *ngIf="store.email">
+          <svg class="detail-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span class="detail-text">{{ store.email }}</span>
+        </div>
+
+        <div class="detail-row" *ngIf="store.phone">
+          <svg class="detail-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span class="detail-text">{{ store.phone }}</span>
+        </div>
+
+        <div class="detail-row text-xs text-muted" *ngIf="store.created_at">
+          <svg class="detail-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Created: {{ formatDate(store.created_at) }}</span>
+        </div>
+      </div>
+
+      <!-- Store Card Actions -->
+      <div class="store-card__actions" *ngIf="canManageStores">
+        <div class="actions-group">
+          <!-- Toggle Status -->
+          <button
+            class="button-sm"
+            [class.button-warning]="store.status === 'Active'"
+            [class.button-success]="store.status !== 'Active'"
+            type="button"
+            [disabled]="actionLoading()"
+            (click)="toggleStoreStatus(store)"
+            title="Toggle store operational status"
+          >
+            {{ store.status === 'Active' ? 'Set Maintenance' : 'Set Active' }}
+          </button>
+
+          <!-- Edit Store -->
+          <button
+            class="button-sm button-secondary"
+            type="button"
+            [disabled]="actionLoading()"
+            (click)="openEditStoreModal(store)"
+            title="Edit Store Details"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+            Edit
+          </button>
+
+          <!-- Delete Store -->
+          <button
+            class="button-sm button-danger"
+            type="button"
+            [disabled]="actionLoading()"
+            (click)="openDeleteModal(store)"
+            title="Delete Store"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Agent View-Only Info -->
+      <div class="store-card__actions" *ngIf="!canManageStores">
+        <span class="text-xs text-muted">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          Operational View (Read-Only)
+        </span>
+      </div>
+    </article>
+  </section>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading() && paginatedStores().length === 0" class="surface-card empty-state">
+    <div class="empty-icon">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+    </div>
+    <h3>No Stores Found</h3>
+    <p class="text-muted">No branch centers matched your current search filters.</p>
+    <button class="button-secondary button-sm mt-3" type="button" (click)="resetFilters()">
+      Reset All Filters
+    </button>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div *ngIf="!loading() && totalPages() > 1" class="pagination-bar surface-card mt-6">
+    <button
+      class="button-secondary button-sm"
+      type="button"
+      [disabled]="currentPage() === 1"
+      (click)="prevPage()"
+    >
+      &larr; Previous
+    </button>
+
+    <div class="pagination-numbers">
+      <span class="text-xs text-muted">
+        Page <strong>{{ currentPage() }}</strong> of <strong>{{ totalPages() }}</strong>
+      </span>
+    </div>
+
+    <button
+      class="button-secondary button-sm"
+      type="button"
+      [disabled]="currentPage() === totalPages()"
+      (click)="nextPage()"
+    >
+      Next &rarr;
+    </button>
+  </div>
+
+  <!-- ADD STORE MODAL -->
+  <div class="modal-backdrop" *ngIf="showAddStoreModal()" (click)="closeAddStoreModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Add Regional Store Hub</h3>
+          <p class="muted">Register a new branch center in MongoDB.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeAddStoreModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitAddStore()">
+        <div class="field">
+          <label for="new-store-name">Store / Center Name <span class="required">*</span></label>
+          <input
+            id="new-store-name"
+            class="input"
+            type="text"
+            [(ngModel)]="newStoreName"
+            name="newStoreName"
+            placeholder="e.g. Bandra Kurla Wealth Hub, Mumbai"
+            required
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="new-store-id">Store ID (Optional)</label>
+            <input
+              id="new-store-id"
+              class="input"
+              type="text"
+              [(ngModel)]="newStoreId"
+              name="newStoreId"
+              placeholder="e.g. STR-012"
+            />
+          </div>
+
+          <div class="field">
+            <label for="new-store-status">Initial Status</label>
+            <select id="new-store-status" class="input select" [(ngModel)]="newStoreStatus" name="newStoreStatus">
+              <option value="Active">Active</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="new-store-owner">Owner / Branch Manager</label>
+          <input
+            id="new-store-owner"
+            class="input"
+            type="text"
+            [(ngModel)]="newStoreOwner"
+            name="newStoreOwner"
+            placeholder="e.g. Vikramaditya Rathore"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="new-store-email">Email Address</label>
+            <input
+              id="new-store-email"
+              class="input"
+              type="email"
+              [(ngModel)]="newStoreEmail"
+              name="newStoreEmail"
+              placeholder="mumbai.hub@equityedge.in"
+            />
+          </div>
+
+          <div class="field">
+            <label for="new-store-phone">Phone Number</label>
+            <input
+              id="new-store-phone"
+              class="input"
+              type="tel"
+              [(ngModel)]="newStorePhone"
+              name="newStorePhone"
+              placeholder="+91 98200 11223"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="new-store-location">Full Address / Location <span class="required">*</span></label>
+          <textarea
+            id="new-store-location"
+            class="input textarea"
+            rows="2"
+            [(ngModel)]="newStoreLocation"
+            name="newStoreLocation"
+            placeholder="e.g. Level 4, Platina Tower, BKC, Mumbai, Maharashtra 400051"
+            required
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeAddStoreModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !newStoreName() || !newStoreLocation()">
+            {{ actionLoading() ? 'Creating...' : 'Create Store' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT STORE MODAL -->
+  <div class="modal-backdrop" *ngIf="showEditStoreModal()" (click)="closeEditStoreModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Edit Branch Store</h3>
+          <p class="muted">Update branch center details and operational status.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeEditStoreModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitEditStore()">
+        <div class="field">
+          <label for="edit-store-name">Store / Center Name <span class="required">*</span></label>
+          <input
+            id="edit-store-name"
+            class="input"
+            type="text"
+            [(ngModel)]="editStoreName"
+            name="editStoreName"
+            required
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="edit-store-id">Store ID</label>
+            <input
+              id="edit-store-id"
+              class="input"
+              type="text"
+              [(ngModel)]="editStoreId"
+              name="editStoreId"
+              placeholder="e.g. STR-001"
+            />
+          </div>
+
+          <div class="field">
+            <label for="edit-store-status">Operational Status</label>
+            <select id="edit-store-status" class="input select" [(ngModel)]="editStoreStatus" name="editStoreStatus">
+              <option value="Active">Active</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="edit-store-owner">Owner / Branch Manager</label>
+          <input
+            id="edit-store-owner"
+            class="input"
+            type="text"
+            [(ngModel)]="editStoreOwner"
+            name="editStoreOwner"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="field">
+            <label for="edit-store-email">Email Address</label>
+            <input
+              id="edit-store-email"
+              class="input"
+              type="email"
+              [(ngModel)]="editStoreEmail"
+              name="editStoreEmail"
+            />
+          </div>
+
+          <div class="field">
+            <label for="edit-store-phone">Phone Number</label>
+            <input
+              id="edit-store-phone"
+              class="input"
+              type="tel"
+              [(ngModel)]="editStorePhone"
+              name="editStorePhone"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="edit-store-location">Full Address / Location <span class="required">*</span></label>
+          <textarea
+            id="edit-store-location"
+            class="input textarea"
+            rows="2"
+            [(ngModel)]="editStoreLocation"
+            name="editStoreLocation"
+            required
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeEditStoreModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !editStoreName() || !editStoreLocation()">
+            {{ actionLoading() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE STORE CONFIRMATION MODAL -->
+  <div class="modal-backdrop" *ngIf="showDeleteModal()" (click)="closeDeleteModal()">
+    <div class="modal-container surface-card modal-sm" (click)="$event.stopPropagation()">
+      <div class="delete-icon-wrapper">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      </div>
+
+      <div class="text-center my-3">
+        <h3 class="text-lg font-semibold text-white">Delete Branch Store?</h3>
+        <p class="text-sm text-muted mt-2">
+          Are you sure you want to permanently delete
+          <strong class="text-white">{{ storeToDelete()?.name }}</strong>
+          (<span class="text-emerald-400 font-mono text-xs">{{ storeToDelete()?.store_id }}</span>)?
+        </p>
+        <p class="text-xs text-rose-400 mt-1">This record will be permanently purged from MongoDB.</p>
+      </div>
+
+      <div class="modal-actions justify-center mt-5">
+        <button class="button-secondary" type="button" (click)="closeDeleteModal()" [disabled]="actionLoading()">
+          Cancel
+        </button>
+        <button class="button-danger" type="button" (click)="confirmDeleteStore()" [disabled]="actionLoading()">
+          {{ actionLoading() ? 'Deleting...' : 'Confirm Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

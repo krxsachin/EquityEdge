@@ -1,0 +1,16 @@
+.not-found {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.not-found__card {
+  width: min(100%, 520px);
+  padding: 2rem;
+  text-align: center;
+}
+
+.not-found__card h1 {
+  margin: 1rem 0 0.5rem;
+}

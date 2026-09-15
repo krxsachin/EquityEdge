@@ -1,0 +1,318 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{{ subtitle }}</p>
+    </div>
+    <div class="header-actions">
+      <button
+        *ngIf="isSuperAdmin && !isCustomerManagementView"
+        class="button button-secondary"
+        type="button"
+        (click)="openCreateSuperUserModal()"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.35rem; vertical-align: middle;">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Create Super User
+      </button>
+      <button class="button" type="button" (click)="onHeaderButtonClick()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.35rem; vertical-align: middle;">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        {{ buttonLabel }}
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="notificationMsg()" class="notification-banner" [class.notification-error]="notificationType() === 'error'">
+    <span>{{ notificationMsg() }}</span>
+    <button type="button" class="notification-close" (click)="notificationMsg.set('')">&times;</button>
+  </div>
+
+  <!-- Pending Operational Agents Approvals Section -->
+  <section *ngIf="canManageAgents && !isCustomerManagementView" class="surface-card table-card mb-6">
+    <div class="pending-section-header">
+      <div class="pending-header-title">
+        <div class="pending-icon-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h2 class="pending-title-text">Pending Operational Agent Approvals</h2>
+          <p class="pending-sub-text">Review public self-registration applications before granting catalog and billing operational access.</p>
+        </div>
+      </div>
+      <span class="pill warning">
+        {{ pendingAgents().length }} Pending
+      </span>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="pendingAgents().length === 0" class="pending-empty-state">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <span>No pending agent approval requests. All registered agent accounts have been reviewed.</span>
+    </div>
+
+    <!-- Table of Pending Agents -->
+    <div *ngIf="pendingAgents().length > 0" class="custom-scrollbar scroll-section scroll-section--unlimited">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Registration Date</th>
+            <th>Status</th>
+            <th>Review Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let agent of pendingAgents()">
+            <td><strong>{{ agent.name }}</strong></td>
+            <td class="muted">{{ agent.email }}</td>
+            <td class="muted text-mono">{{ agent.phone || '—' }}</td>
+            <td class="muted">{{ (agent.created_at | date:'mediumDate') || 'Recently' }}</td>
+            <td><span class="pill warning">Pending Approval</span></td>
+            <td class="user-actions-cell">
+              <button
+                class="button-sm button-success"
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="approveAgent(agent)"
+                title="Approve Operational Agent account"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Approve
+              </button>
+              <button
+                class="button-sm button-danger"
+                type="button"
+                [disabled]="actionLoading()"
+                (click)="rejectAgent(agent)"
+                title="Reject Operational Agent account"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Reject
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- User Directory Table -->
+  <section class="surface-card table-card">
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAll()"></div>
+      <div class="custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll()">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of visibleUsers">
+              <td><strong>{{ user.name }}</strong></td>
+              <td class="muted">{{ user.email }}</td>
+              <td><span [class]="roleClass(user.role)">{{ user.role | titlecase }}</span></td>
+              <td><span [class]="statusClass(user.status)">{{ user.status }}</span></td>
+              <td class="user-actions-cell">
+                <button
+                  class="button-sm"
+                  [class.button-danger]="user.status === 'Active'"
+                  [class.button-success]="user.status !== 'Active'"
+                  type="button"
+                  [disabled]="actionLoading()"
+                  (click)="toggleUserStatus(user)"
+                  title="Toggle account active state"
+                >
+                  <svg *ngIf="user.status === 'Active'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                  </svg>
+                  <svg *ngIf="user.status !== 'Active'" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  {{ user.status === 'Active' ? 'Deactivate' : 'Activate' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAll()"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="filteredUsers.length > initialLimit">
+      <button class="btn-see-more" [class.expanded]="showAll()" type="button" (click)="toggleExpand()">
+        <span *ngIf="!showAll()">See More ({{ filteredUsers.length - initialLimit }} more {{ isCustomerManagementView ? 'customers' : 'users' }}) &darr;</span>
+        <span *ngIf="showAll()">Show Less &uarr;</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Add User Modal -->
+  <div class="modal-backdrop" *ngIf="showAddUserModal()" (click)="closeAddUserModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>{{ isCustomerManagementView ? 'Register Customer' : 'Add Team Member / User' }}</h3>
+          <p class="muted">Provision a new account with role-based access in MongoDB.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeAddUserModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitAddUser()">
+        <div class="field">
+          <label for="usr-name">Full Name</label>
+          <input
+            id="usr-name"
+            class="input"
+            type="text"
+            [(ngModel)]="newUserName"
+            name="newUserName"
+            placeholder="e.g. Vikramaditya Sharma"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="usr-email">Email Address</label>
+          <input
+            id="usr-email"
+            class="input"
+            type="email"
+            [(ngModel)]="newUserEmail"
+            name="newUserEmail"
+            placeholder="e.g. vikram@example.com"
+            required
+          />
+        </div>
+
+        <div class="field" *ngIf="!isCustomerManagementView">
+          <label for="usr-role">Account Role</label>
+          <select id="usr-role" class="input select" [(ngModel)]="newUserRole" name="newUserRole">
+            <option value="customer">Customer (Trader &amp; Investor)</option>
+            <option value="agent">Agent (Operations &amp; Products)</option>
+            <option value="super user">Super User (Analytics &amp; Stores)</option>
+            <option value="super admin">Super Admin (System Governance)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="usr-pass">Initial Password</label>
+          <input
+            id="usr-pass"
+            class="input"
+            type="password"
+            [(ngModel)]="newUserPassword"
+            name="newUserPassword"
+            required
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeAddUserModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !newUserName() || !newUserEmail()">
+            {{ actionLoading() ? 'Creating...' : 'Create Account' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Super User Modal (Super Admin Only) -->
+  <div class="modal-backdrop" *ngIf="showCreateSuperUserModal()" (click)="closeCreateSuperUserModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Provision Super User</h3>
+          <p class="muted">Dedicated administrative account with catalog &amp; agent approval authority.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeCreateSuperUserModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitCreateSuperUser()">
+        <div class="field">
+          <label for="su-name">Full Name</label>
+          <input
+            id="su-name"
+            class="input"
+            type="text"
+            [(ngModel)]="newSuperUserName"
+            name="newSuperUserName"
+            placeholder="e.g. Aditi Singhania"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="su-email">Institutional Email</label>
+          <input
+            id="su-email"
+            class="input"
+            type="email"
+            [(ngModel)]="newSuperUserEmail"
+            name="newSuperUserEmail"
+            placeholder="e.g. aditi.admin@equityedge.internal"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="su-phone">Phone Number</label>
+          <input
+            id="su-phone"
+            class="input"
+            type="tel"
+            [(ngModel)]="newSuperUserPhone"
+            name="newSuperUserPhone"
+            placeholder="+91 98000 00099"
+          />
+        </div>
+
+        <div class="field">
+          <label for="su-pass">Initial Password</label>
+          <input
+            id="su-pass"
+            class="input"
+            type="password"
+            [(ngModel)]="newSuperUserPassword"
+            name="newSuperUserPassword"
+            required
+          />
+        </div>
+
+        <div class="modal-notice">
+          <strong class="text-emerald-400">Security Governance:</strong> Super User accounts cannot self-register. Once created, the account is immediately active and granted authority to review and approve Operational Agents.
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeCreateSuperUserModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !newSuperUserName() || !newSuperUserEmail()">
+            {{ actionLoading() ? 'Provisioning...' : 'Provision Super User' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,29 @@
+<div class="donut-chart-container">
+  <div class="donut-visual-wrap">
+    <div
+      class="donut-ring"
+      [style.background]="gradient"
+      [class.donut-ring--highlighted]="hoveredIndex() !== null"
+    >
+      <div class="donut-ring__center">
+        <span class="donut-center-label">{{ centerLabel || 'POSITIONS' }}</span>
+        <strong class="mono donut-center-value">{{ centerValue || '0' }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="donut-legend-wrap custom-scrollbar">
+    <div
+      *ngFor="let segment of segments; let i = index"
+      class="donut-legend-pill"
+      [class.donut-legend-pill--active]="hoveredIndex() === i"
+      (mouseenter)="setHover(i)"
+      (mouseleave)="setHover(null)"
+    >
+      <span class="pill-dot" [style.background]="segment.color" [style.boxShadow]="'0 0 8px ' + segment.color"></span>
+      <span class="pill-label">{{ segment.label }}</span>
+      <strong class="mono pill-value">{{ segment.value }}%</strong>
+    </div>
+  </div>
+</div>
+

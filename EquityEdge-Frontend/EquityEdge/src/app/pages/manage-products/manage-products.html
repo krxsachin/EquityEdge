@@ -1,0 +1,181 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">{{ subtitle }}</p>
+    </div>
+    <button class="button" type="button" (click)="onHeaderButtonClick()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.35rem; vertical-align: middle;">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      {{ buttonLabel }}
+    </button>
+  </header>
+
+  <div *ngIf="notificationMsg()" class="notification-banner" [class.notification-error]="notificationType() === 'error'">
+    <span>{{ notificationMsg() }}</span>
+    <button type="button" class="notification-close" (click)="notificationMsg.set('')">&times;</button>
+  </div>
+
+  <div class="scroll-fade-wrapper">
+    <div class="scroll-fade-top" *ngIf="showAll()"></div>
+    <section class="product-grid custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAll()">
+      <article class="surface-card product-card" *ngFor="let product of visibleProducts">
+        <div class="product-card__header">
+          <div>
+            <strong>{{ product.name }}</strong>
+            <p>{{ product.category }}</p>
+          </div>
+          <div class="badges-row">
+            <span [class]="statusClass(product.status)">{{ product.status }}</span>
+            <span [class]="qualityClass(product.quality_status)">{{ (product.quality_status || 'approved') | titlecase }}</span>
+          </div>
+        </div>
+        <strong class="mono">{{ product.price }}</strong>
+        <p class="muted">{{ product.stock }} units available</p>
+
+        <div class="product-card__actions">
+          <span class="action-label">Quality Review:</span>
+          <div class="quality-buttons">
+            <button
+              class="quality-btn approve"
+              [class.active]="product.quality_status === 'approved'"
+              type="button"
+              (click)="updateQuality(product, 'approved')"
+              title="Approve product for trading"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              Approve
+            </button>
+            <button
+              class="quality-btn review"
+              [class.active]="product.quality_status === 'review'"
+              type="button"
+              (click)="updateQuality(product, 'review')"
+              title="Mark product for review"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              Review
+            </button>
+            <button
+              class="quality-btn flag"
+              [class.active]="product.quality_status === 'flagged'"
+              type="button"
+              (click)="updateQuality(product, 'flagged')"
+              title="Flag product compliance issue"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                <line x1="4" y1="22" x2="4" y2="15"></line>
+              </svg>
+              Flag
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+    <div class="scroll-fade-bottom" *ngIf="showAll()"></div>
+  </div>
+
+  <div class="section-toggle-footer" *ngIf="products.length > initialLimit">
+    <button class="btn-see-more" [class.expanded]="showAll()" type="button" (click)="toggleExpand()">
+      <span *ngIf="!showAll()">See More ({{ products.length - initialLimit }} more products) &darr;</span>
+      <span *ngIf="showAll()">Show Less &uarr;</span>
+    </button>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="showAddModal()" (click)="closeAddModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Add Financial Product</h3>
+          <p class="muted">Register a new ETF, Index, or Derivative product in MongoDB.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeAddModal()">&times;</button>
+      </div>
+
+      <form class="modal-body" (ngSubmit)="submitAddProduct()">
+        <div class="field">
+          <label for="prod-name">Product Name</label>
+          <input
+            id="prod-name"
+            class="input"
+            type="text"
+            [(ngModel)]="newProductName"
+            name="newProductName"
+            placeholder="e.g. Nippon India Nifty Bank BeES ETF"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="prod-category">Category</label>
+          <select
+            id="prod-category"
+            class="input select"
+            [(ngModel)]="newProductCategory"
+            name="newProductCategory"
+            required
+          >
+            <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="prod-price">Unit Price (INR ₹)</label>
+            <input
+              id="prod-price"
+              class="input mono"
+              type="number"
+              min="1"
+              step="0.05"
+              [(ngModel)]="newProductPrice"
+              name="newProductPrice"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="prod-stock">Initial Stock (Units)</label>
+            <input
+              id="prod-stock"
+              class="input mono"
+              type="number"
+              min="1"
+              [(ngModel)]="newProductStock"
+              name="newProductStock"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prod-desc">Description</label>
+          <input
+            id="prod-desc"
+            class="input"
+            type="text"
+            [(ngModel)]="newProductDesc"
+            name="newProductDesc"
+            placeholder="e.g. Tracks top banking equities on NSE"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeAddModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !newProductName()">
+            {{ actionLoading() ? 'Adding Product...' : 'Create Product' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

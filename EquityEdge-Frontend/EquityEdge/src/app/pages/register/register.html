@@ -1,0 +1,610 @@
+<div class="auth-screen auth-screen--register min-h-screen w-full flex items-center justify-center px-4 py-8 sm:px-6 md:px-8 overflow-x-hidden relative">
+  <!-- Ambient Glow -->
+  <div class="auth-ambient-glow" aria-hidden="true"></div>
+
+  <!-- Register Panel -->
+  <div class="auth-panel auth-panel--register surface-card w-full max-w-xl md:max-w-3xl mx-auto relative z-10 overflow-hidden transition-all duration-300">
+    <div class="auth-panel__body p-5 sm:p-7 md:p-8 flex flex-col gap-6">
+
+      <!-- Brand Header -->
+      <div class="auth-brand-badge flex items-center justify-between pb-4 border-b border-white/[0.08] gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="brand-badge-icon w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M7 3V6M7 18V21M5 6H9V18H5V6Z" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M17 7V10M17 14V17M15 10H19V14H15V10Z" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="auth-brand-text flex items-center gap-2 min-w-0">
+            <strong class="gradient-text text-lg font-bold tracking-tight truncate">EquityEdge</strong>
+          </div>
+        </div>
+
+        <span class="live-market-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 shrink-0">
+          <span class="live-pulse-dot w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          NSE / BSE LIVE
+        </span>
+      </div>
+
+      <!-- STEP 1: REGISTRATION FORM -->
+      <ng-container *ngIf="currentStep === 'form'">
+        <!-- Title & Subtitle -->
+        <div class="space-y-1">
+          <h1 class="auth-title text-2xl sm:text-3xl font-bold tracking-tight text-white m-0">Terminal Registration</h1>
+          <p class="muted text-xs sm:text-sm text-slate-400 m-0 leading-relaxed">
+            Create an institutional actor account linked to an authorized branch hub. Secure dual-channel OTP verification is required.
+          </p>
+        </div>
+
+        <!-- Global Error Alert -->
+        <div *ngIf="errorMessage" class="error-alert p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-start gap-2.5 animate-shake">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <form class="auth-form flex flex-col gap-6 w-full" (ngSubmit)="submit()">
+
+          <!-- 2-Column Grid on Desktop -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full">
+
+            <!-- Left Column: Identity & Store Selection -->
+            <div class="flex flex-col gap-4">
+              <div class="field flex flex-col gap-1.5">
+                <label for="name" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Full Name <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="name"
+                  class="input w-full h-11 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 focus:border-emerald-400 text-white placeholder-slate-500 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-400/20"
+                  type="text"
+                  [(ngModel)]="name"
+                  name="name"
+                  placeholder="Rajesh Kumar"
+                  required
+                />
+              </div>
+
+              <div class="field flex flex-col gap-1.5">
+                <label for="register-email" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Email Address <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="register-email"
+                  class="input w-full h-11 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 focus:border-emerald-400 text-white placeholder-slate-500 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-400/20"
+                  type="email"
+                  [(ngModel)]="email"
+                  name="email"
+                  placeholder="rajesh@equityedge.in"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+
+              <div class="field flex flex-col gap-1.5">
+                <label for="register-phone" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Mobile Number <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="register-phone"
+                  class="input w-full h-11 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 focus:border-emerald-400 text-white placeholder-slate-500 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-400/20"
+                  type="tel"
+                  [(ngModel)]="phone"
+                  name="phone"
+                  placeholder="+91 98200 12345"
+                  required
+                />
+              </div>
+
+              <!-- Store Selection Dropdown (Mandatory) -->
+              <div class="field flex flex-col gap-1.5 relative">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Branch Store / Hub <span class="text-rose-400">*</span>
+                  </label>
+                  <span class="text-[10px] text-emerald-400 font-medium">Mandatory for Bills & Operations</span>
+                </div>
+
+                <!-- Selected Store Trigger Button -->
+                <button
+                  type="button"
+                  (click)="toggleStoreDropdown()"
+                  class="store-selector-trigger w-full h-11 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 hover:border-emerald-500/50 focus:border-emerald-400 text-left flex items-center justify-between transition-all duration-200"
+                  [class.ring-2]="showStoreDropdown"
+                  [class.ring-emerald-400-20]="showStoreDropdown"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                      <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    <div *ngIf="selectedStoreId" class="truncate">
+                      <span class="text-white text-xs sm:text-sm font-medium">{{ selectedStoreName }}</span>
+                      <span class="text-[11px] text-emerald-400 ml-1.5 font-mono">({{ selectedStoreId }})</span>
+                    </div>
+                    <span *ngIf="!selectedStoreId" class="text-slate-500 text-sm">Select an authorized branch...</span>
+                  </div>
+                  <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" [class.rotate-180]="showStoreDropdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+
+                <!-- Searchable Store Dropdown Menu -->
+                <div
+                  *ngIf="showStoreDropdown"
+                  class="store-dropdown-menu absolute left-0 right-0 top-full mt-1.5 z-30 bg-slate-950/95 backdrop-blur-md border border-slate-700/80 rounded-xl shadow-2xl p-2.5 flex flex-col gap-2 max-h-60 overflow-hidden animate-fade-in"
+                >
+                  <!-- Search input inside dropdown -->
+                  <div class="store-search-box relative">
+                    <input
+                      type="text"
+                      [(ngModel)]="storeSearchTerm"
+                      (ngModelChange)="filterStores()"
+                      name="storeSearchTerm"
+                      placeholder="Search store name, ID or city..."
+                      class="w-full h-8 px-2.5 pl-8 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                    />
+                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                  </div>
+
+                  <!-- Store list -->
+                  <div class="store-list overflow-y-auto max-h-44 flex flex-col gap-1 pr-1 custom-scrollbar">
+                    <div *ngIf="filteredStores.length === 0" class="text-xs text-slate-500 py-3 text-center">
+                      No matching stores found.
+                    </div>
+                    <button
+                      type="button"
+                      *ngFor="let s of filteredStores"
+                      (click)="selectStore(s)"
+                      class="store-option text-left px-2.5 py-2 rounded-lg hover:bg-emerald-500/10 hover:border-emerald-500/30 border border-transparent flex items-center justify-between transition-colors"
+                      [class.bg-emerald-500-15]="s.store_id === selectedStoreId"
+                    >
+                      <div class="flex flex-col min-w-0">
+                        <span class="text-xs font-semibold text-white truncate">{{ s.name }}</span>
+                        <span class="text-[10px] text-slate-400 truncate">{{ s.location || s.address || 'India Branch' }}</span>
+                      </div>
+                      <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-emerald-500/20 shrink-0 ml-2">
+                        {{ s.store_id }}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Password & Role Selection -->
+            <div class="flex flex-col gap-4">
+              <!-- Role Selector -->
+              <div class="field flex flex-col gap-1.5">
+                <label for="role" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Institutional Role <span class="text-rose-400">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    id="role"
+                    class="input select w-full h-11 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 focus:border-emerald-400 text-white text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-400/20 appearance-none cursor-pointer"
+                    [(ngModel)]="role"
+                    name="role"
+                    required
+                  >
+                    <option *ngFor="let r of allowedRoles" [value]="r.value">
+                      {{ r.label }}
+                    </option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Role Explanation Pill -->
+                <div class="role-desc-pill p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40 text-[11px] text-slate-400 leading-tight">
+                  <span *ngIf="role === 'customer'" class="text-emerald-300 font-medium">
+                    ✓ Retail Customer: Instant access to AI predictions, option chain, and portfolio after dual OTP verification.
+                  </span>
+                  <span *ngIf="role === 'agent'" class="text-amber-300 font-medium">
+                    ℹ Operational Agent: Submits bill requests and catalog items. Requires dual OTP verification + Administrator approval.
+                  </span>
+                </div>
+              </div>
+
+              <!-- Password -->
+              <div class="field flex flex-col gap-1.5">
+                <label for="register-password" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Password <span class="text-rose-400">*</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="register-password"
+                    class="input w-full h-11 px-3.5 py-2.5 pr-10 rounded-xl bg-slate-900/90 border border-slate-700/60 focus:border-emerald-400 text-white placeholder-slate-500 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-400/20"
+                    [type]="showPassword ? 'text' : 'password'"
+                    [(ngModel)]="password"
+                    name="password"
+                    placeholder="Min 8 chars, Aa1@..."
+                    required
+                  />
+                  <button
+                    type="button"
+                    (click)="showPassword = !showPassword"
+                    class="password-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                  >
+                    <svg *ngIf="!showPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg *ngIf="showPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Password Strength Meter -->
+                <div *ngIf="password" class="strength-meter flex flex-col gap-1 pt-1">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="text-slate-400 font-medium">Complexity</span>
+                    <span class="font-bold uppercase" [ngClass]="strengthScore <= 2 ? 'text-rose-400' : strengthScore <= 4 ? 'text-amber-400' : 'text-emerald-400'">
+                      {{ strengthLabel }}
+                    </span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden flex">
+                    <div
+                      class="h-full transition-all duration-300 rounded-full"
+                      [ngClass]="strengthColorClass"
+                      [style.width.%]="(strengthScore / 5) * 100"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Confirm Password -->
+              <div class="field flex flex-col gap-1.5">
+                <label for="confirm-password" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Confirm Password <span class="text-rose-400">*</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="confirm-password"
+                    class="input w-full h-11 px-3.5 py-2.5 pr-10 rounded-xl bg-slate-900/90 border border-slate-700/60 focus:border-emerald-400 text-white placeholder-slate-500 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-400/20"
+                    [type]="showConfirmPassword ? 'text' : 'password'"
+                    [(ngModel)]="confirmPassword"
+                    name="confirmPassword"
+                    placeholder="Repeat password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    (click)="showConfirmPassword = !showConfirmPassword"
+                    class="password-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                  >
+                    <svg *ngIf="!showConfirmPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg *ngIf="showConfirmPassword" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  </button>
+                </div>
+                <span *ngIf="confirmPassword && !passwordsMatch" class="text-[11px] text-rose-400 font-medium">
+                  Passwords do not match.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="pt-2">
+            <button
+              type="submit"
+              [disabled]="isLoading || !isFormValid"
+              class="button button--primary button--full w-full h-11 px-4 rounded-xl font-semibold text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <svg *ngIf="isLoading" class="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span>{{ isLoading ? 'Provisioning Account...' : 'Continue to Security Verification' }}</span>
+              <svg *ngIf="!isLoading" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Footer Switcher -->
+          <div class="auth-footer text-center pt-2 border-t border-white/[0.06]">
+            <span class="text-xs text-slate-400">Already provisioned with terminal credentials? </span>
+            <a routerLink="/login" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 underline ml-1">
+              Sign In
+            </a>
+          </div>
+        </form>
+      </ng-container>
+
+      <!-- STEP 2: DUAL OTP VERIFICATION -->
+      <ng-container *ngIf="currentStep === 'otp'">
+        <div class="space-y-1 text-center">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 text-xs font-mono mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            2-Factor Identity Attestation
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white m-0">Verify Email & Mobile OTP</h2>
+          <p class="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
+            Separate 6-digit security codes have been dispatched. Both must be verified to activate your institutional profile.
+          </p>
+        </div>
+
+        <!-- Registration Context Pill -->
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="font-semibold text-white">{{ name }}</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-emerald-400 font-mono">{{ selectedStoreName }} ({{ selectedStoreId }})</span>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider" [ngClass]="role === 'agent' ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'">
+            {{ role === 'agent' ? 'Operational Agent' : 'Retail Customer' }}
+          </span>
+        </div>
+
+        <!-- Dual Verification Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full">
+
+          <!-- Card 1: Email OTP -->
+          <div
+            class="otp-card p-4 sm:p-5 rounded-2xl bg-slate-900/60 border flex flex-col gap-3.5 transition-all duration-300"
+            [class.border-emerald-500-40]="isEmailVerified"
+            [class.border-slate-800]="!isEmailVerified"
+            [class.bg-emerald-950-10]="isEmailVerified"
+          >
+            <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white m-0">Email OTP</h3>
+                  <span class="text-[11px] text-slate-400 truncate block max-w-[170px]">{{ registeredUserEmail }}</span>
+                </div>
+              </div>
+
+              <!-- Status Badge -->
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1"
+                [ngClass]="isEmailVerified ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" [ngClass]="isEmailVerified ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'"></span>
+                {{ isEmailVerified ? 'Verified' : 'Pending' }}
+              </span>
+            </div>
+
+            <!-- OTP Input -->
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                Enter 6-Digit Email Code
+              </label>
+              <input
+                type="text"
+                maxlength="6"
+                [(ngModel)]="emailOtpCode"
+                [disabled]="isEmailVerified"
+                placeholder="••••••"
+                class="otp-digit-input w-full h-11 px-3 text-center tracking-[0.4em] font-mono text-lg font-bold rounded-xl bg-slate-950/80 border border-slate-700/80 focus:border-cyan-400 text-white placeholder-slate-600 outline-none transition-all focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+            </div>
+
+            <!-- Development Demo Code Helper -->
+            <div *ngIf="debugEmailOtp && !isEmailVerified" class="dev-otp-pill text-[11px] p-2 rounded-lg bg-cyan-950/40 border border-cyan-500/30 flex items-center justify-between text-cyan-300">
+              <span class="font-mono">Demo OTP: <strong>{{ debugEmailOtp }}</strong></span>
+              <button
+                type="button"
+                (click)="fillEmailOtp(debugEmailOtp)"
+                class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-semibold cursor-pointer transition-colors"
+              >
+                Auto-fill
+              </button>
+            </div>
+
+            <!-- Success / Error messages -->
+            <div *ngIf="emailOtpError" class="text-xs text-rose-400 bg-rose-500/10 p-2 rounded-lg border border-rose-500/20">
+              {{ emailOtpError }}
+            </div>
+            <div *ngIf="emailOtpSuccess" class="text-xs text-emerald-400 bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
+              {{ emailOtpSuccess }}
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-col gap-2 pt-1 mt-auto">
+              <button
+                type="button"
+                (click)="verifyEmail()"
+                [disabled]="isEmailVerified || isVerifyingEmail || emailOtpCode.length !== 6"
+                class="w-full h-9 rounded-lg font-semibold text-xs text-white bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <svg *ngIf="isVerifyingEmail" class="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>{{ isEmailVerified ? 'Email Confirmed' : (isVerifyingEmail ? 'Validating...' : 'Verify Email') }}</span>
+              </button>
+
+              <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                <span>Expires in <strong class="text-slate-300 font-mono">{{ formatTime(emailExpiresSeconds) }}</strong></span>
+                <button
+                  type="button"
+                  (click)="resendEmail()"
+                  [disabled]="isEmailVerified || emailResendCooldown > 0"
+                  class="text-cyan-400 hover:text-cyan-300 disabled:text-slate-500 disabled:cursor-not-allowed font-medium transition-colors"
+                >
+                  {{ emailResendCooldown > 0 ? ('Resend in ' + emailResendCooldown + 's') : 'Resend Code' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Phone OTP -->
+          <div
+            class="otp-card p-4 sm:p-5 rounded-2xl bg-slate-900/60 border flex flex-col gap-3.5 transition-all duration-300"
+            [class.border-emerald-500-40]="isPhoneVerified"
+            [class.border-slate-800]="!isPhoneVerified"
+            [class.bg-emerald-950-10]="isPhoneVerified"
+          >
+            <div class="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white m-0">Mobile OTP</h3>
+                  <span class="text-[11px] text-slate-400 truncate block max-w-[170px]">{{ registeredUserPhone }}</span>
+                </div>
+              </div>
+
+              <!-- Status Badge -->
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1"
+                [ngClass]="isPhoneVerified ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" [ngClass]="isPhoneVerified ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'"></span>
+                {{ isPhoneVerified ? 'Verified' : 'Pending' }}
+              </span>
+            </div>
+
+            <!-- OTP Input -->
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                Enter 6-Digit Mobile Code
+              </label>
+              <input
+                type="text"
+                maxlength="6"
+                [(ngModel)]="phoneOtpCode"
+                [disabled]="isPhoneVerified"
+                placeholder="••••••"
+                class="otp-digit-input w-full h-11 px-3 text-center tracking-[0.4em] font-mono text-lg font-bold rounded-xl bg-slate-950/80 border border-slate-700/80 focus:border-emerald-400 text-white placeholder-slate-600 outline-none transition-all focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+            </div>
+
+            <!-- Development Demo Code Helper -->
+            <div *ngIf="debugPhoneOtp && !isPhoneVerified" class="dev-otp-pill text-[11px] p-2 rounded-lg bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between text-emerald-300">
+              <span class="font-mono">Demo OTP: <strong>{{ debugPhoneOtp }}</strong></span>
+              <button
+                type="button"
+                (click)="fillPhoneOtp(debugPhoneOtp)"
+                class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold cursor-pointer transition-colors"
+              >
+                Auto-fill
+              </button>
+            </div>
+
+            <!-- Success / Error messages -->
+            <div *ngIf="phoneOtpError" class="text-xs text-rose-400 bg-rose-500/10 p-2 rounded-lg border border-rose-500/20">
+              {{ phoneOtpError }}
+            </div>
+            <div *ngIf="phoneOtpSuccess" class="text-xs text-emerald-400 bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
+              {{ phoneOtpSuccess }}
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-col gap-2 pt-1 mt-auto">
+              <button
+                type="button"
+                (click)="verifyPhone()"
+                [disabled]="isPhoneVerified || isVerifyingPhone || phoneOtpCode.length !== 6"
+                class="w-full h-9 rounded-lg font-semibold text-xs text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <svg *ngIf="isVerifyingPhone" class="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>{{ isPhoneVerified ? 'Phone Confirmed' : (isVerifyingPhone ? 'Validating...' : 'Verify Phone') }}</span>
+              </button>
+
+              <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                <span>Expires in <strong class="text-slate-300 font-mono">{{ formatTime(phoneExpiresSeconds) }}</strong></span>
+                <button
+                  type="button"
+                  (click)="resendPhone()"
+                  [disabled]="isPhoneVerified || phoneResendCooldown > 0"
+                  class="text-emerald-400 hover:text-emerald-300 disabled:text-slate-500 disabled:cursor-not-allowed font-medium transition-colors"
+                >
+                  {{ phoneResendCooldown > 0 ? ('Resend in ' + phoneResendCooldown + 's') : 'Resend Code' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center pt-2">
+          <button
+            type="button"
+            (click)="currentStep = 'form'"
+            class="text-xs text-slate-500 hover:text-slate-300 underline cursor-pointer transition-colors"
+          >
+            ← Modify Registration Details
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- STEP 3A: CUSTOMER COMPLETED & ACTIVATED -->
+      <div *ngIf="currentStep === 'completed_customer'" class="flex flex-col items-center text-center py-8 px-4 gap-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl animate-fade-in">
+        <div class="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 animate-bounce">
+          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="space-y-2 max-w-md">
+          <h2 class="text-2xl font-bold text-white">Dual Verification Complete!</h2>
+          <p class="text-sm text-emerald-200 leading-relaxed">
+            Your <strong>Retail Customer</strong> account is active and connected to <strong>{{ selectedStoreName }} ({{ selectedStoreId }})</strong>.
+          </p>
+          <div class="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden mt-3">
+            <div class="bg-gradient-to-r from-cyan-400 to-emerald-400 h-full w-full animate-pulse"></div>
+          </div>
+          <p class="text-xs text-slate-400">Launching your Customer Intelligence Terminal...</p>
+        </div>
+      </div>
+
+      <!-- STEP 3B: AGENT COMPLETED & PENDING APPROVAL -->
+      <div *ngIf="currentStep === 'completed_pending'" class="flex flex-col items-center text-center py-8 px-4 gap-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl animate-fade-in">
+        <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-400">
+          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div class="space-y-2 max-w-md">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30 mb-1">
+            ✓ Email & Phone Verified
+          </div>
+          <h2 class="text-2xl font-bold text-white">Application Submitted for Review</h2>
+          <p class="text-sm text-amber-200 leading-relaxed">
+            Your <strong>Operational Agent</strong> account for <strong>{{ selectedStoreName }} ({{ selectedStoreId }})</strong> has been registered with status <strong class="text-amber-300">Pending Approval</strong>.
+          </p>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            A Super Admin or Super User will review your credentials. You will be able to sign in once the administrator authorizes your terminal access.
+          </p>
+        </div>
+        <div class="pt-3 w-full max-w-xs">
+          <a routerLink="/login" class="button button--full w-full h-11 px-4 rounded-xl font-semibold text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-all duration-300">
+            <span>Return to Sign In</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

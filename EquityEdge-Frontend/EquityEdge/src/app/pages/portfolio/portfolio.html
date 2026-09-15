@@ -1,0 +1,469 @@
+<div class="page-container">
+  <div class="notification-banner" *ngIf="notificationMsg()" [class.notification-error]="notificationType() === 'error'">
+    <span>{{ notificationMsg() }}</span>
+    <button type="button" class="notification-close" (click)="notificationMsg.set('')">&times;</button>
+  </div>
+
+  <header class="page-header portfolio-header">
+    <div>
+      <h1 class="page-title">My Portfolio</h1>
+      <p class="page-subtitle">Track allocation, total value, and profit and loss across holdings.</p>
+    </div>
+
+    <div class="header-actions">
+      <button class="button-secondary" type="button" (click)="loadPortfolio()" [disabled]="actionLoading()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+        </svg>
+        {{ actionLoading() ? 'Syncing...' : 'Sync Market Feed' }}
+      </button>
+      <button class="button" type="button" (click)="openAddHoldingModal()">
+        + Add Holding
+      </button>
+    </div>
+  </header>
+
+  <section class="portfolio-metrics-row">
+    <article class="surface-card metric-card metric-card--invested">
+      <div class="card-glow-orb"></div>
+      <div class="card-shimmer-bar"></div>
+
+      <div class="metric-card__header">
+        <div class="metric-card__title-group">
+          <span class="metric-card__label">Total Invested</span>
+          <span class="metric-card__tag">Capital</span>
+        </div>
+        <div class="metric-card__icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <path d="M7 15h0M2 9.5h20"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card__body">
+        <strong class="mono metric-card__value">
+          {{ displayCost() | currency: 'INR' : 'symbol' : '1.2-2' }}
+        </strong>
+      </div>
+
+      <div class="metric-card__footer">
+        <span class="metric-pill metric-pill--neutral">
+          <span class="pill-dot"></span>
+          {{ holdings.length }} Active {{ holdings.length === 1 ? 'Position' : 'Positions' }}
+        </span>
+      </div>
+    </article>
+
+    <article class="surface-card metric-card metric-card--current">
+      <div class="card-glow-orb"></div>
+      <div class="card-shimmer-bar"></div>
+
+      <div class="metric-card__header">
+        <div class="metric-card__title-group">
+          <span class="metric-card__label">Portfolio Value</span>
+          <span class="metric-card__tag">Live Valuation</span>
+        </div>
+        <div class="metric-card__icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card__body">
+        <strong class="mono metric-card__value">
+          {{ displayValue() | currency: 'INR' : 'symbol' : '1.2-2' }}
+        </strong>
+      </div>
+
+      <div class="metric-card__footer">
+        <span class="metric-pill" [class.metric-pill--up]="totalPnl >= 0" [class.metric-pill--down]="totalPnl < 0">
+          <span>{{ totalPnl >= 0 ? '▲' : '▼' }}</span>
+          <span class="mono">{{ (displayPnl() >= 0 ? displayPnl() : -displayPnl()) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span class="pill-subtext">net shift</span>
+        </span>
+      </div>
+    </article>
+
+    <article class="surface-card metric-card metric-card--pnl" [class.metric-card--gain]="totalPnl >= 0" [class.metric-card--loss]="totalPnl < 0">
+      <div class="card-glow-orb"></div>
+      <div class="card-shimmer-bar"></div>
+
+      <div class="metric-card__header">
+        <div class="metric-card__title-group">
+          <span class="metric-card__label">Net Returns</span>
+          <span class="metric-card__tag" [class.tag--up]="totalPnl >= 0" [class.tag--down]="totalPnl < 0">
+            {{ totalPnl >= 0 ? 'Profit' : 'Loss' }}
+          </span>
+        </div>
+        <div class="metric-card__icon-box">
+          <svg *ngIf="totalPnl >= 0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
+          </svg>
+          <svg *ngIf="totalPnl < 0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+            <polyline points="17 18 23 18 23 12"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card__body">
+        <strong class="mono metric-card__value" [class.trend-up]="totalPnl >= 0" [class.trend-down]="totalPnl < 0">
+          {{ totalPnl >= 0 ? '+' : '' }}{{ displayPnl() | currency: 'INR' : 'symbol' : '1.2-2' }}
+        </strong>
+      </div>
+
+      <div class="metric-card__footer">
+        <div class="pnl-badge-wrapper">
+          <span class="pnl-pill mono" [class.pnl-pill--up]="totalPnl >= 0" [class.pnl-pill--down]="totalPnl < 0">
+            {{ totalPnl >= 0 ? '▲ +' : '▼ ' }}{{ displayPnlPercent() | number: '1.2-2' }}%
+          </span>
+          <span class="muted-tag">Overall ROI</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="surface-card metric-card metric-card--allocation">
+      <div class="card-glow-orb"></div>
+      <div class="card-shimmer-bar"></div>
+
+      <div class="metric-card__header metric-card__header--compact">
+        <div class="metric-card__title-group">
+          <span class="metric-card__label">Asset Allocation</span>
+          <span class="metric-card__tag">Holdings Weight</span>
+        </div>
+        <div class="metric-card__icon-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+            <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="metric-card__body metric-card__body--donut">
+        <app-donut-chart
+          [centerLabel]="'Positions'"
+          [centerValue]="holdings.length.toString()"
+          [segments]="segments"
+        ></app-donut-chart>
+      </div>
+    </article>
+  </section>
+
+  <section class="surface-card table-card">
+    <div class="portfolio-table-toolbar">
+      <div class="portfolio-table-title">
+        <h3>Holdings Breakdown</h3>
+        <span class="badge-count mono">{{ filteredHoldings.length }} of {{ holdings.length }} items</span>
+      </div>
+      <div class="portfolio-table-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted); margin-left: 0.5rem;">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          class="portfolio-search-input"
+          placeholder="Filter holdings..."
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+        />
+        <button *ngIf="searchQuery()" class="search-clear-btn" type="button" (click)="searchQuery.set('')">&times;</button>
+      </div>
+    </div>
+
+    <div class="scroll-fade-wrapper">
+      <div class="scroll-fade-top" *ngIf="showAllHoldings()"></div>
+      <div class="custom-scrollbar scroll-section" [class.scroll-section--unlimited]="!showAllHoldings()">
+        <table>
+          <thead>
+            <tr>
+              <th>Stock</th>
+              <th>Shares</th>
+              <th>Avg Price</th>
+              <th>Current</th>
+              <th>P&amp;L</th>
+              <th style="text-align: right;">Pipeline Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let holding of visibleHoldings">
+              <td>
+                <div style="display: flex; align-items: center; gap: 0.45rem;">
+                  <strong>{{ holding.symbol }}</strong>
+                  <span class="exchange-badge" [class.exchange-badge--nse]="holding.exchange !== 'BSE' && !holding.symbol.endsWith('.BO')" [class.exchange-badge--bse]="holding.exchange === 'BSE' || holding.symbol.endsWith('.BO')">
+                    {{ holding.exchange || (holding.symbol.endsWith('.BO') ? 'BSE' : 'NSE') }}
+                  </span>
+                </div>
+                <div class="muted">{{ holding.name }}</div>
+              </td>
+              <td class="mono">{{ holding.shares }}</td>
+              <td class="mono">{{ holding.avgPrice | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+              <td class="mono">{{ holding.currentPrice | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+              <td>
+                <span
+                  [class.trend-up]="holdingPnl(holding.avgPrice, holding.currentPrice, holding.shares) >= 0"
+                  [class.trend-down]="holdingPnl(holding.avgPrice, holding.currentPrice, holding.shares) < 0"
+                >
+                  {{
+                    holdingPnl(holding.avgPrice, holding.currentPrice, holding.shares) >= 0 ? '+' : ''
+                  }}{{
+                    holdingPnl(holding.avgPrice, holding.currentPrice, holding.shares)
+                      | currency: 'INR' : 'symbol' : '1.2-2'
+                  }}
+                  ({{ holdingPnlPercent(holding.avgPrice, holding.currentPrice) | number: '1.2-2' }}%)
+                </span>
+              </td>
+              <td>
+                <div class="table-actions">
+                  <button class="btn-action btn-ai" type="button" (click)="openPrediction(holding)" title="Run StockFusion AI forecast">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    AI Forecast
+                  </button>
+                  <button class="btn-action btn-option" type="button" (click)="openOptionChain(holding)" title="View live Indian Option Chain">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" y1="20" x2="18" y2="10"></line>
+                      <line x1="12" y1="20" x2="12" y2="4"></line>
+                      <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Option Chain
+                  </button>
+                  <button class="btn-action btn-delete" type="button" (click)="removeHolding(holding)" title="Remove holding from portfolio">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scroll-fade-bottom" *ngIf="showAllHoldings()"></div>
+    </div>
+
+    <div class="section-toggle-footer" *ngIf="filteredHoldings.length > initialHoldingsLimit">
+      <button class="btn-see-more" [class.expanded]="showAllHoldings()" type="button" (click)="toggleHoldingsExpand()">
+        <span *ngIf="!showAllHoldings()">See More ({{ filteredHoldings.length - initialHoldingsLimit }} more) &darr;</span>
+        <span *ngIf="showAllHoldings()">Show Less &uarr;</span>
+      </button>
+    </div>
+
+    <div class="portfolio-empty-search" *ngIf="searchQuery() && filteredHoldings.length === 0">
+      <p>No holdings match "{{ searchQuery() }}"</p>
+      <button class="button-secondary" type="button" (click)="searchQuery.set('')">Reset Search</button>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" *ngIf="showAddHoldingModal()" (click)="closeAddHoldingModal()">
+    <div class="modal-container surface-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Add Portfolio Equity</h3>
+          <p class="muted">Record a new Indian stock position (NSE / BSE) into your portfolio.</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeAddHoldingModal()">&times;</button>
+      </div>
+
+      <form (ngSubmit)="submitAddHolding()">
+        <div class="form-group">
+          <label for="holdSym">Stock Symbol (NSE / BSE)</label>
+          <input
+            id="holdSym"
+            class="input"
+            type="text"
+            [ngModel]="newSymbol()"
+            (ngModelChange)="newSymbol.set($event)"
+            name="newSymbol"
+            placeholder="e.g. RELIANCE, TCS, INFY, TATAMOTORS"
+            required
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="holdQty">Shares</label>
+            <input
+              id="holdQty"
+              class="input"
+              type="number"
+              min="1"
+              max="100000"
+              [ngModel]="newShares()"
+              (ngModelChange)="newShares.set($event)"
+              name="newShares"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="holdPrice">Average Price (₹)</label>
+            <input
+              id="holdPrice"
+              class="input"
+              type="number"
+              min="0.05"
+              step="0.05"
+              [ngModel]="newAvgPrice()"
+              (ngModelChange)="newAvgPrice.set($event)"
+              name="newAvgPrice"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeAddHoldingModal()">Cancel</button>
+          <button class="button" type="submit" [disabled]="actionLoading() || !newSymbol()">
+            {{ actionLoading() ? 'Saving...' : 'Add Position' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="showPredictionModal()" (click)="closePredictionModal()">
+    <div class="modal-container surface-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div *ngIf="selectedHolding() as holding" style="display: flex; flex-direction: column;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <h3 style="margin: 0;">StockFusion AI Intelligence — {{ holding.symbol }}</h3>
+          </div>
+          <p class="muted" style="margin: 0.25rem 0 0;">{{ holding.name }} · Multi-Task Deep Neural Forecast</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closePredictionModal()">&times;</button>
+      </div>
+
+      <div class="modal-body" *ngIf="loadingModal()">
+        <div class="modal-loading-state">
+          <div class="spinner"></div>
+          <p>Running StockFusion inference on 6-month historical candles...</p>
+        </div>
+      </div>
+
+      <div class="modal-body" *ngIf="!loadingModal() && predictionResult() as pred">
+        <div class="ai-signal-banner">
+          <div class="ai-signal-badge" [class.ai-signal-buy]="pred.recommendation === 'Buy'" [class.ai-signal-sell]="pred.recommendation === 'Sell'" [class.ai-signal-hold]="pred.recommendation === 'Hold'">
+            <span class="signal-tag">SIGNAL</span>
+            <strong class="signal-value">{{ pred.recommendation | uppercase }}</strong>
+          </div>
+
+          <div class="ai-signal-metrics">
+            <div class="signal-metric">
+              <span class="metric-label">Model Confidence</span>
+              <strong class="mono">{{ ((pred.confidence || 0) * 100) | number: '1.1-1' }}%</strong>
+            </div>
+            <div class="signal-metric">
+              <span class="metric-label">Target Price (5D)</span>
+              <strong class="mono">{{ (pred.target_price || pred.tomorrow_price || 0) | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            <div class="signal-metric">
+              <span class="metric-label">Projected Move</span>
+              <strong class="mono" [class.trend-up]="(pred.expected_return_pct || 0) >= 0" [class.trend-down]="(pred.expected_return_pct || 0) < 0">
+                {{ (pred.expected_return_pct || 0) >= 0 ? '+' : '' }}{{ pred.expected_return_pct | number: '1.2-2' }}%
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <app-stock-chart
+          *ngIf="selectedHolding() as holding"
+          [symbol]="holding.symbol"
+          [currentPrice]="pred.current_price || holding.currentPrice"
+          [historicalData]="pred.chart_data || []"
+          [prediction]="pred"
+        ></app-stock-chart>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closePredictionModal()">Close</button>
+          <button
+            class="button-secondary"
+            type="button"
+            *ngIf="selectedHolding() as holding"
+            (click)="openOptionChain(holding); closePredictionModal();"
+            title="Inspect derivatives open interest and Put-Call ratio"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            View Option Chain
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="showOptionModal()" (click)="closeOptionModal()">
+    <div class="modal-container surface-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div *ngIf="selectedHolding() as holding" style="display: flex; flex-direction: column;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #38bdf8;">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <h3 style="margin: 0;">Real-Time Option Chain — {{ holding.symbol }}</h3>
+          </div>
+          <p class="muted" style="margin: 0.25rem 0 0;">{{ holding.name }} · Derivatives &amp; Open Interest Analysis</p>
+        </div>
+        <button class="modal-close" type="button" (click)="closeOptionModal()">&times;</button>
+      </div>
+
+      <div class="modal-body" *ngIf="loadingModal()">
+        <div class="modal-loading-state">
+          <div class="spinner"></div>
+          <p>Calculating Put-Call Ratio (PCR), Max Pain, and ATM strikes...</p>
+        </div>
+      </div>
+
+      <div class="modal-body" *ngIf="!loadingModal() && optionChainData() as oc">
+        <div class="option-kpi-grid">
+          <div class="option-kpi-card">
+            <span class="kpi-label">Spot Price</span>
+            <strong class="mono">{{ oc.spot_price | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+          </div>
+          <div class="option-kpi-card">
+            <span class="kpi-label">Put-Call Ratio (PCR)</span>
+            <strong class="mono" [class.trend-up]="(oc.pcr || 1) >= 1" [class.trend-down]="(oc.pcr || 1) < 1">{{ oc.pcr | number: '1.3-3' }}</strong>
+          </div>
+          <div class="option-kpi-card">
+            <span class="kpi-label">Max Pain Strike</span>
+            <strong class="mono">{{ oc.max_pain | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+          </div>
+          <div class="option-kpi-card">
+            <span class="kpi-label">ATM Volatility (IV)</span>
+            <strong class="mono">{{ ((oc.atm_iv || 0.145) * 100) | number: '1.1-1' }}%</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="button-secondary" type="button" (click)="closeOptionModal()">Close</button>
+          <button
+            class="button-primary btn-ai"
+            type="button"
+            *ngIf="selectedHolding() as holding"
+            (click)="openPrediction(holding); closeOptionModal();"
+            title="Run StockFusion Deep Neural Forecast"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Run AI Forecast
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

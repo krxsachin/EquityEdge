@@ -1,0 +1,12 @@
+<article class="surface-card stat-card" [ngClass]="'stat-card--' + tone">
+  <div class="stat-card__header">
+    <p class="stat-card__title">{{ title }}</p>
+    <h3 class="stat-card__value mono">{{ value }}</h3>
+    <p class="stat-card__change" [ngClass]="tone">{{ change }}</p>
+  </div>
+
+  <div class="stat-card__footer">
+    <span class="stat-card__footer-dot"></span>
+    <span>Live snapshot</span>
+  </div>
+</article>

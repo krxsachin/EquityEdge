@@ -1,0 +1,63 @@
+<div class="stock-chart-wrapper">
+  <div class="stock-chart-header">
+    <div class="stock-chart-meta">
+      <span class="chart-tag">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-1">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+          <polyline points="17 6 23 6 23 12"></polyline>
+        </svg>
+        30-Day Trend & AI Trajectory
+      </span>
+      <span class="chart-symbol mono" *ngIf="symbol">{{ symbol }}</span>
+    </div>
+
+    <div class="timeframe-selector">
+      <button
+        type="button"
+        class="tf-btn"
+        [class.active]="selectedTimeframe() === '7D'"
+        (click)="setTimeframe('7D')"
+      >
+        7D
+      </button>
+      <button
+        type="button"
+        class="tf-btn"
+        [class.active]="selectedTimeframe() === '15D'"
+        (click)="setTimeframe('15D')"
+      >
+        15D
+      </button>
+      <button
+        type="button"
+        class="tf-btn"
+        [class.active]="selectedTimeframe() === '30D'"
+        (click)="setTimeframe('30D')"
+      >
+        30D
+      </button>
+      <button
+        type="button"
+        class="tf-btn"
+        [class.active]="selectedTimeframe() === 'ALL'"
+        (click)="setTimeframe('ALL')"
+      >
+        All
+      </button>
+    </div>
+  </div>
+
+  <div class="chart-canvas-container">
+    <canvas #chartCanvas></canvas>
+  </div>
+
+  <div class="chart-legend-row">
+    <span class="legend-item legend-history">
+      <span class="legend-line line-history"></span> Historical Close
+    </span>
+    <span class="legend-item legend-ai" *ngIf="prediction">
+      <span class="legend-line line-ai" [class.ai-sell]="prediction.recommendation === 'Sell'" [class.ai-hold]="prediction.recommendation === 'Hold'"></span>
+      AI Target (Tomorrow: ₹{{ prediction.tomorrow_price?.toLocaleString('en-IN') }})
+    </span>
+  </div>
+</div>
