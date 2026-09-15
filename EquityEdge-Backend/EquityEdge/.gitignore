@@ -1,7 +1,25 @@
-.venv/
+# Django
+venv/
+env/
 __pycache__/
 *.pyc
 db.sqlite3
-staticfiles/
-.idea/
+
+# Environment
 .env
+.env.*
+
+# ML (don't upload training data)
+*.npy
+*.npz
+*.h5
+*.keras
+*.ckpt
+checkpoints/
+EquityEdge-Model/data/processed/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
